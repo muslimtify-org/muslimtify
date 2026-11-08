@@ -79,7 +79,8 @@ static void muslimtify_prayer_time_info(MuslimtifyThemes *themes, const NextPray
 }
 
 static void muslimtify_prayer_time_remaining(MuslimtifyThemes *themes, const NextPrayerText *next) {
-  Box("muslimtify_widget_prayer_time_card_remaining_box",
+  Column(
+      "muslimtify_widget_prayer_time_card_remaining_box",
       .layout =
           {
               .sizing = {.width = Fixed(170), .height = Fixed(100)},
@@ -87,7 +88,8 @@ static void muslimtify_prayer_time_remaining(MuslimtifyThemes *themes, const Nex
               .childAlignment = {.y = AlignYCenter(), .x = AlignXCenter()},
           },
       .cornerRadius = RadiusAll(12),
-      .backgroundColor = themes->container_alt) {
+      .backgroundColor = themes->container_alt
+  ) {
     Text(next->until_title, .fontSize = 20, .textColor = themes->on_surface_alt);
     Text(next->until, .fontSize = 32, .fontId = FONT_MANROPE_BOLD, .textColor = themes->primary);
   }
@@ -109,6 +111,7 @@ bool muslimtify_widget_prayer_time_card(MuslimtifyThemes *themes, GuiConfig *cfg
 
       .backgroundColor = themes->container,
       .cornerRadius = RadiusAll(12),
+      .custom = Shadow(.offset = {0, 4}, .blur = 8, .color = Color(0, 0, 0, 10))
 
   ) {
     Row("muslimtify_prayer_time_card_info",

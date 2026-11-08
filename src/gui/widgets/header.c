@@ -30,8 +30,9 @@ bool muslimtify_widget_header(MuslimtifyThemes *themes, GuiConfig *cfg) {
 
   bool changed = false;
 
-  Column("muslimtify_widget_header_parent", .layout = {.sizing = {.width = Grow()}}) {
-    Row("muslimtify_widget_header",
+  Column("muslimtify_widget_header_parent", .layout = {.sizing = {.width = Grow()}}, ) {
+    Row(
+        "muslimtify_widget_header",
         .backgroundColor = themes->surface_alt,
         .layout = {
             .childAlignment = {.y = AlignYCenter()},
@@ -39,7 +40,9 @@ bool muslimtify_widget_header(MuslimtifyThemes *themes, GuiConfig *cfg) {
             .sizing = {
                 .width = Grow(),
             },
-        }) {
+        },
+
+    ) {
 
       Row("muslimtify_widget_header_logo",
           .layout = {

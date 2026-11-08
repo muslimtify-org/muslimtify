@@ -51,6 +51,7 @@ bool muslimtify_widget_content(MuslimtifyThemes *themes, GuiConfig *cfg) {
     ) {
       muslimtify_widget_content_right(themes, cfg);
     }
+    Spacer(.width = 16);
     Column(
         "muslimtify_widget_content_right_parent",
         .layout = {.sizing = {.width = Grow(), .height = Grow()}},
