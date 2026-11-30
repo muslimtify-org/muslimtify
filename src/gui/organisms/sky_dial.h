@@ -27,7 +27,8 @@ void sky_paint_backdrop(CC_BoundingBox bb, void *user);
 // The largest size whose dial and labels fit in a w x h box.
 float sky_dial_fit(const Theme *t, float w, float h);
 // Reserves a size x size box, padded for its labels, that the backdrop centres the ring on.
-void ui_sky_dial(
+// Returns the index of the prayer whose label was clicked this frame, or -1.
+int ui_sky_dial(
     const Theme *t, const char *id, float size, const SkyDialInput *in, const char *const labels[5],
     const char *const times[5], const char *const rules[5]
 );

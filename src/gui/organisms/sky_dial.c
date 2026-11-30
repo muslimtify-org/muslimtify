@@ -201,10 +201,13 @@ static Vector2 dial_dir(float minutes) {
   return (Vector2){cosf(a), sinf(a)};
 }
 
-void ui_sky_dial(
+int ui_sky_dial(
     const Theme *t, const char *id, float size, const SkyDialInput *in, const char *const labels[5],
     const char *const times[5], const char *const rules[5]
 ) {
+  static bool hand_cursor = false;
+  int clicked = -1;
+  bool hovered = false;
   for (size_t i = 0; i < PRAYERS; i++) {
     frame.prayer_at[i] = (float)in->prayer_minutes[i];
   }
@@ -226,14 +229,19 @@ void ui_sky_dial(
         bool next = i == in->next;
         float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
         Vector2 d = dial_dir((float)in->prayer_minutes[i]);
+        const char *label_id = CC_StrIntern(ui_id(id, "label", i)).chars;
+        if (CC_Clicked(label_id)) {
+          clicked = i;
+        }
+        hovered = hovered || CC_Hovered(label_id);
         Column(
-            ui_id(id, "label", i),
+            label_id,
             .layout = {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
             .floating = {
                 .attachTo = CC_ATTACH_TO_PARENT,
                 .offset =
                     {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
-                .pointerCaptureMode = CC_POINTER_CAPTURE_MODE_PASSTHROUGH
+                .pointerCaptureMode = CC_POINTER_CAPTURE_MODE_CAPTURE
             }
         ) {
           ui_text(
@@ -247,4 +255,10 @@ void ui_sky_dial(
       }
     }
   }
+  // A label is clickable, so it shows a pointing hand. Only undo the cursor this dial set.
+  if (hovered != hand_cursor) {
+    SetMouseCursor(hovered ? MOUSE_CURSOR_POINTING_HAND : MOUSE_CURSOR_DEFAULT);
+    hand_cursor = hovered;
+  }
+  return clicked;
 }

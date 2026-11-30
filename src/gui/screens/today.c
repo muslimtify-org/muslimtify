@@ -62,7 +62,8 @@ static float dial_size(const Theme *t, bool list_shown) {
   return size < DIAL_MIN ? DIAL_MIN : size;
 }
 
-static void today_dial(const AppState *s, const Theme *t) {
+// Clicking a prayer label brings the prayer list back when it is hidden.
+static void today_dial(AppState *s, const Theme *t) {
   const MuslimtifyDay *day = &s->day;
   bool kemenag = s->method.key != NULL && strcmp(s->method.key, "kemenag") == 0;
   const char *rules[MUSLIMTIFY_PRAYER_COUNT] = {
@@ -89,7 +90,14 @@ static void today_dial(const AppState *s, const Theme *t) {
     times[i] = time_buf[i];
     names[i] = muslimtify_prayer_name((MuslimtifyPrayerType)i);
   }
-  ui_sky_dial(t, "today.dial", dial_size(t, s->cfg.show_prayer_list), &in, names, times, rules);
+  int picked =
+      ui_sky_dial(t, "today.dial", dial_size(t, s->cfg.show_prayer_list), &in, names, times, rules);
+  if (picked >= 0 && !s->cfg.show_prayer_list) {
+    s->cfg.show_prayer_list = true;
+    if (gui_config_save(&s->cfg) != 0) {
+      app_toast(s, MUSLIMTIFY_ERR_CONFIG_SAVE, NULL);
+    }
+  }
 }
 
 // Returns the day offset change: -1, +1, or 0. Sets *reset when Today is clicked.
