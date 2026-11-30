@@ -35,7 +35,10 @@ add_library(muslimtify_gui_lib OBJECT
     organisms/sky_dial.c
     organisms/topbar.c
     organisms/prayer_list.c
+    organisms/week_column.c
+    organisms/offsets_bar.c
     screens/today.c
+    screens/week.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
 # The GUI's own headers, for the binary and for anything that links this target.

@@ -93,15 +93,13 @@ int main(int argc, char **argv) {
         screen_today(&s, &theme);
         break;
       case SCREEN_WEEK:
+        screen_week(&s, &theme);
+        break;
       case SCREEN_PREFERENCES:
       case SCREEN_COUNT:
-        // vibekit: placeholder until the Week and Preferences screens land in their own tasks.
+        // vibekit: placeholder until the Preferences screen lands in its own task.
         Column("placeholder", .layout = {.padding = PadAll(SPACE_12)}) {
-          ui_text(
-              &theme,
-              s.screen == SCREEN_WEEK ? "Week" : "Preferences",
-              (TextProps){.role = TEXT_DISPLAY}
-          );
+          ui_text(&theme, "Preferences", (TextProps){.role = TEXT_DISPLAY});
         }
         break;
       }

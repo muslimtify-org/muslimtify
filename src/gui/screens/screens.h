@@ -6,5 +6,6 @@
 
 // Lays out the screen and applies its events to s.
 void screen_today(AppState *s, const Theme *t);
+void screen_week(AppState *s, const Theme *t);
 
 #endif
