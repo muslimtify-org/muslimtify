@@ -26,10 +26,12 @@ extern "C" {
 typedef struct {
   bool enabled;
   bool adhan_enabled;
-  int reminders[MAX_REMINDERS]; // Minutes before prayer
-  int reminder_count;           // Number of reminders
-  int offset;                   // Signed minutes added to the calculated time (see PRAYER_OFFSET_*)
-  char adhan[MAX_ADHAN_PATH];   // path to adhan sound
+  int reminders[MAX_REMINDERS];       // Minutes before prayer
+  int reminder_count;                 // Number of reminders
+  int after_reminders[MAX_REMINDERS]; // Minutes after the prayer
+  int after_reminder_count;           // Number of after-reminders
+  int offset;                 // Signed minutes added to the calculated time (see PRAYER_OFFSET_*)
+  char adhan[MAX_ADHAN_PATH]; // path to adhan sound
 } PrayerConfig;
 
 typedef struct {
@@ -69,6 +71,14 @@ typedef struct {
   // Display
   int time_format; // 12 or 24; anything else is coerced to 24 on load
 } Config;
+
+/**
+ * Read a whole text file into a malloc'd, NUL-terminated buffer the caller
+ * frees. A file larger than max_bytes is refused with a warning that starts
+ * with label. Shared by the config and cache loaders.
+ * Returns: the buffer, or NULL when the file is missing, too large or unreadable
+ */
+char *config_read_text_file(const char *path, long max_bytes, const char *label);
 
 /**
  * Load config from ~/.config/muslimtify/config.json
