@@ -57,13 +57,21 @@ typedef enum {
   C_DAY_BOTTOM,
   C_DAWN,
   C_DUSK,
+  C_FAR,
+  C_MID,
+  C_NEAR,
+  C_CLOUD,
+  C_BIRD,
+  U_BIRDS,
+  U_BIRD_COUNT,
   U_COUNT
 } Uniform;
 
 static const char *const UNIFORM_NAMES[U_COUNT] = {
-    "u_size",  "u_mouse",   "u_time",       "u_now",   "u_day",    "u_sun_alt", "u_prayer_at",
-    "u_next",  "u_ring",    "u_galaxy",     "c_space", "c_border", "c_primary", "c_on_surface",
-    "c_error", "c_day_top", "c_day_bottom", "c_dawn",  "c_dusk",
+    "u_size",  "u_mouse",   "u_time",       "u_now",   "u_day",        "u_sun_alt", "u_prayer_at",
+    "u_next",  "u_ring",    "u_galaxy",     "c_space", "c_border",     "c_primary", "c_on_surface",
+    "c_error", "c_day_top", "c_day_bottom", "c_dawn",  "c_dusk",       "c_far",     "c_mid",
+    "c_near",  "c_cloud",   "c_bird",       "u_birds", "u_bird_count",
 };
 
 typedef struct {
@@ -138,6 +146,88 @@ static void set_float(Uniform u, float v) {
   SetShaderValue(shader, loc[u], &v, SHADER_UNIFORM_FLOAT);
 }
 
+// A small flock for the day sky. Each bird steers toward a slot around a target: the cursor while
+// it has moved in the last FOLLOW_SECONDS, otherwise a point that drifts on its own, so the
+// flock never stops. Birds keep apart, and bank with their vertical speed.
+enum { BIRDS = 7 };
+static const float FOLLOW_SECONDS = 2.5f, SPEED_FOLLOW = 220.0f, SPEED_WANDER = 80.0f;
+static const float SPRING = 0.9f, DAMPING = 0.6f, SPACING = 26.0f;
+
+typedef struct {
+  float x, y, vx, vy, phase;
+} Bird;
+
+static Bird birds[BIRDS];
+static bool birds_ready;
+static Vector2 last_mouse;
+static double last_move;
+
+static void birds_step(CC_BoundingBox bb, Vector2 mouse, float out[BIRDS][4]) {
+  double now = GetTime();
+  float dt = fminf(GetFrameTime(), 0.05f);
+  if (!birds_ready) {
+    for (int i = 0; i < BIRDS; i++) {
+      birds[i] = (Bird){
+          bb.width * (0.2f + 0.08f * (float)i),
+          bb.height * (0.22f + 0.03f * (float)(i % 3)),
+          40.0f,
+          0.0f,
+          0.9f * (float)i
+      };
+    }
+    last_mouse = mouse;
+    birds_ready = true;
+  }
+  if (fabsf(mouse.x - last_mouse.x) + fabsf(mouse.y - last_mouse.y) > 1.0f) {
+    last_move = now;
+    last_mouse = mouse;
+  }
+  bool inside = mouse.x >= 0 && mouse.y >= 0 && mouse.x <= bb.width && mouse.y <= bb.height;
+  bool follow = inside && now - last_move < FOLLOW_SECONDS;
+  float tx = follow ? mouse.x : bb.width * (0.5f + 0.35f * sinf((float)now * 0.13f));
+  float ty = follow ? mouse.y : bb.height * (0.3f + 0.12f * sinf((float)now * 0.21f));
+  float top = follow ? SPEED_FOLLOW : SPEED_WANDER;
+  for (int i = 0; i < BIRDS; i++) {
+    Bird *b = &birds[i];
+    float a = 2.39996f * (float)i + (float)now * 0.2f;
+    float r = 30.0f + 12.0f * (float)i;
+    float ax = (tx + cosf(a) * r * 0.6f - b->x) * SPRING - b->vx * DAMPING;
+    float ay = (ty + sinf(a) * r * 0.4f - b->y) * SPRING - b->vy * DAMPING;
+    for (int j = 0; j < BIRDS; j++) {
+      float dx = b->x - birds[j].x, dy = b->y - birds[j].y;
+      float d2 = dx * dx + dy * dy;
+      if (j != i && d2 < SPACING * SPACING && d2 > 0.01f) {
+        ax += dx / d2 * 900.0f;
+        ay += dy / d2 * 900.0f;
+      }
+    }
+    b->vx += ax * dt;
+    b->vy += ay * dt;
+    float speed = sqrtf(b->vx * b->vx + b->vy * b->vy);
+    if (speed > top) {
+      b->vx *= top / speed;
+      b->vy *= top / speed;
+    }
+    b->x += b->vx * dt;
+    b->y += b->vy * dt;
+    float tilt = fmaxf(-0.5f, fminf(0.5f, b->vy / 240.0f));
+    out[i][0] = b->x;
+    out[i][1] = b->y;
+    out[i][2] = tilt;
+    out[i][3] = b->phase;
+  }
+}
+
+static void set_mix(int u, CC_Color a, CC_Color b, float t) {
+  float v[4] = {
+      (a.r + (b.r - a.r) * t) / 255.0f,
+      (a.g + (b.g - a.g) * t) / 255.0f,
+      (a.b + (b.b - a.b) * t) / 255.0f,
+      1.0f
+  };
+  SetShaderValue(shader, loc[u], v, SHADER_UNIFORM_VEC4);
+}
+
 void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
   const bool *show = user;
   if (!ready || (show != NULL && !*show)) {
@@ -183,6 +273,19 @@ void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
   set_color(C_DAY_BOTTOM, PALETTE_LIGHT.surface);
   set_color(C_DAWN, PALETTE_LIGHT.secondary);
   set_color(C_DUSK, PALETTE_LIGHT.secondary);
+  set_mix(C_FAR, PALETTE_LIGHT.surface_alt, PALETTE_LIGHT.accent, 0.3f);
+  set_mix(C_MID, PALETTE_LIGHT.surface_alt, PALETTE_LIGHT.on_accent, 0.25f);
+  set_mix(C_NEAR, PALETTE_LIGHT.accent, PALETTE_LIGHT.on_accent, 0.55f);
+  set_color(C_CLOUD, PALETTE_LIGHT.container);
+  set_color(C_BIRD, PALETTE_LIGHT.on_surface);
+  float flock[BIRDS][4] = {{0}};
+  int bird_count = 0;
+  if (frame.day > 0) {
+    birds_step(bb, (Vector2){pointer[0], pointer[1]}, flock);
+    bird_count = BIRDS;
+  }
+  SetShaderValueV(shader, loc[U_BIRDS], flock, SHADER_UNIFORM_VEC4, bird_count > 0 ? BIRDS : 1);
+  SetShaderValue(shader, loc[U_BIRD_COUNT], &bird_count, SHADER_UNIFORM_INT);
   DrawTexturePro(
       white,
       (Rectangle){0, 0, 1, 1},
