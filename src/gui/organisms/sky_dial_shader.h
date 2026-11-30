@@ -2,7 +2,7 @@
 #define MUSLIMTIFY_GUI_SKY_DIAL_SHADER_H
 
 // Fragment shader for the galaxy dial. Every colour arrives as a uniform. The galaxy turns with
-// u_time, inner orbits faster than outer ones, and its arms, dust and stars ride the rotation.
+// u_time as one piece, so its arms keep their shape however long the window stays open.
 static const char SKY_DIAL_FS[] =
     "#version 330\n"
     "in vec2 fragTexCoord;\n"
@@ -16,7 +16,7 @@ static const char SKY_DIAL_FS[] =
     "uniform vec4 c_surface, c_border, c_primary, c_on_surface, c_error;\n"
     "\n"
     "const float TAU = 6.28318530718;\n"
-    "const float SPIN = 0.06;\n"
+    "const float SPIN = 0.05;\n"
     "const float PITCH = 0.24;\n"
     "const float TAIL = 120.0;\n"
     "\n"
@@ -26,7 +26,7 @@ static const char SKY_DIAL_FS[] =
     "vec2 rot(vec2 p, float a) { float c = cos(a), s = sin(a); return vec2(c * p.x - s * p.y, s * "
     "p.x + c * p.y); }\n"
     "float disc(float d, float r) { return smoothstep(r + 0.75, r - 0.75, d); }\n"
-    "float spin_at(float rn) { return u_time * SPIN / (0.25 + rn); }\n"
+
     "\n"
     "float vnoise(vec2 p) {\n"
     "  vec2 i = floor(p), f = fract(p);\n"
@@ -56,14 +56,14 @@ static const char SKY_DIAL_FS[] =
     "  vec2 p = (fragTexCoord - 0.5) * u_size;\n"
     "  float r = length(p);\n"
     "  float R = 0.5 * min(u_size.x, u_size.y);\n"
-    "  if (r > R) discard;\n"
+    "  if (r > R + 1.0) discard;\n"
     "  float rn = r / u_ring_r;\n"
     "  vec3 col = c_surface.rgb * 0.75;\n"
     "\n"
     "  col += c_on_surface.rgb * stars(p, 3.0, 0.95) * 0.7;\n"
     "  col += c_on_surface.rgb * stars(p + 31.0, 11.0, 0.982);\n"
     "\n"
-    "  float sp = spin_at(rn);\n"
+    "  float sp = u_time * SPIN;\n"
     "  vec2 q = rot(p, -sp) / u_ring_r;\n"
     "  float n = fbm(q * 5.0);\n"
     "  float n2 = fbm(q * 13.0 + 3.0);\n"
@@ -124,7 +124,8 @@ static const char SKY_DIAL_FS[] =
     "  }\n"
     "\n"
     "  float rim = smoothstep(R - 1.5, R, r);\n"
-    "  finalColor = vec4(mix(col, c_border.rgb, rim * 0.6), 1.0);\n"
+    "  float alpha = smoothstep(R + 1.0, R - 0.5, r);\n"
+    "  finalColor = vec4(mix(col, c_border.rgb, rim * 0.6), alpha);\n"
     "}\n";
 
 #endif
