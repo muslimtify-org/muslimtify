@@ -107,7 +107,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
     }
     Column(
         "week.rows",
-        .clip = ClipY(table_scroll.offset.y),
+        .clip = ClipY(table_scroll.offset),
         .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_1}
     ) {
       for (size_t r = 0; r < s->range_count; r++) {
