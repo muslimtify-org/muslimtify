@@ -179,10 +179,10 @@ void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
   set_color(C_PRIMARY, PALETTE_DARK.primary);
   set_color(C_ON_SURFACE, PALETTE_DARK.on_surface);
   set_color(C_ERROR, PALETTE_DARK.error);
-  set_color(C_DAY_TOP, PALETTE_LIGHT.accent);
-  set_color(C_DAY_BOTTOM, PALETTE_LIGHT.secondary);
-  set_color(C_DAWN, PALETTE_LIGHT.primary);
-  set_color(C_DUSK, PALETTE_LIGHT.error);
+  set_color(C_DAY_TOP, PALETTE_LIGHT.surface_alt);
+  set_color(C_DAY_BOTTOM, PALETTE_LIGHT.surface);
+  set_color(C_DAWN, PALETTE_LIGHT.secondary);
+  set_color(C_DUSK, PALETTE_LIGHT.secondary);
   DrawTexturePro(
       white,
       (Rectangle){0, 0, 1, 1},
