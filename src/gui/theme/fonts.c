@@ -54,6 +54,10 @@ int fonts_asset_path(char *dst, size_t dst_size, const char *leaf) {
   return -1;
 }
 
+// Atlas sizes: the largest size each family is drawn at, at the largest text scale, so text
+// only ever shrinks from the atlas (ccompose mipmaps it) and never blurs from upscaling.
+enum { FONT_BODY_BASE = 32, FONT_DISPLAY_BASE = 72 };
+
 static void load_role(FontRole role, const char *leaf, int base_size) {
   char path[PLATFORM_PATH_MAX];
   if (fonts_asset_path(path, sizeof(path), leaf) != 0) {
@@ -69,10 +73,10 @@ static void load_role(FontRole role, const char *leaf, int base_size) {
 }
 
 void fonts_load(void) {
-  load_role(FONT_BODY, "fonts/manrope/manrope-regular.ttf", 32);
-  load_role(FONT_BODY_MEDIUM, "fonts/manrope/manrope-medium.ttf", 32);
-  load_role(FONT_BODY_SEMIBOLD, "fonts/manrope/manrope-semi-bold.ttf", 32);
-  load_role(FONT_DISPLAY, "fonts/vollkorn/vollkorn.ttf", 64);
+  load_role(FONT_BODY, "fonts/manrope/manrope-regular.ttf", FONT_BODY_BASE);
+  load_role(FONT_BODY_MEDIUM, "fonts/manrope/manrope-medium.ttf", FONT_BODY_BASE);
+  load_role(FONT_BODY_SEMIBOLD, "fonts/manrope/manrope-semi-bold.ttf", FONT_BODY_BASE);
+  load_role(FONT_DISPLAY, "fonts/vollkorn/vollkorn.ttf", FONT_DISPLAY_BASE);
 }
 
 uint16_t font_id(FontRole role) {
