@@ -20,6 +20,18 @@ add_library(muslimtify_gui_lib OBJECT
     app/app.c
     app/actions.c
     app/parse.c
+    atoms/text.c
+    atoms/button.c
+    atoms/chip.c
+    atoms/toggle.c
+    atoms/divider.c
+    atoms/text_field.c
+    molecules/segmented.c
+    molecules/field.c
+    molecules/stepper.c
+    molecules/dropdown.c
+    molecules/toast.c
+    molecules/section_header.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
 # The GUI's own headers, for the binary and for anything that links this target.
