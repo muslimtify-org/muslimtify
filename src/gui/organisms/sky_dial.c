@@ -148,7 +148,7 @@ void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
       bb.width * GALAXY_X, bb.height * GALAXY_Y, fminf(bb.width, bb.height) * GALAXY_R
   };
   if (frame.dial_id != NULL) {
-    Clay_ElementData d = Clay_GetElementData(CC_SID(CC_StrIntern(frame.dial_id)));
+    CC_ElementData d = CC_ElementDataOf(frame.dial_id);
     if (d.found) {
       float size = fminf(d.boundingBox.width, d.boundingBox.height);
       ring[0] = d.boundingBox.x - bb.x + d.boundingBox.width / 2;
@@ -233,7 +233,7 @@ void ui_sky_dial(
                 .attachTo = CC_ATTACH_TO_PARENT,
                 .offset =
                     {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
-                .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
+                .pointerCaptureMode = CC_POINTER_CAPTURE_MODE_PASSTHROUGH
             }
         ) {
           ui_text(

@@ -18,7 +18,7 @@ enum {
 };
 
 static float measured_width(const char *id, float fallback) {
-  Clay_ElementData d = Clay_GetElementData(CC_SID(CC_StrIntern(id)));
+  CC_ElementData d = CC_ElementDataOf(id);
   return d.found ? d.boundingBox.width : fallback;
 }
 

@@ -31,7 +31,7 @@ void ui_week_column(
   Column(
       id,
       .layout =
-          {.sizing = {CLAY_SIZING_GROW(96, 0), Fit()},
+          {.sizing = {GrowMinMax(96, 0), Fit()},
            .padding = PadSymmetric(SPACE_3, SPACE_4),
            .childGap = SPACE_2},
       .backgroundColor = theme_glass(today ? t->c.secondary : t->c.surface),

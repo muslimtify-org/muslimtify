@@ -268,7 +268,7 @@ void screen_preferences(AppState *s, const Theme *t) {
         "prefs.content",
         .clip = ClipY(scroll.offset),
         .layout = {
-            .sizing = {CLAY_SIZING_GROW(0, CONTENT_MAX_W), Grow()},
+            .sizing = {GrowMinMax(0, CONTENT_MAX_W), Grow()},
             .padding = {.bottom = SPACE_8},
             .childGap = SPACE_3
         }

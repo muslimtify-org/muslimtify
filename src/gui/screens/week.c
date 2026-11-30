@@ -84,7 +84,7 @@ static void week_columns(const AppState *s, const Theme *t, const struct tm *now
 }
 
 static void table_cell(const Theme *t, const char *id, float width, const char *text, TextProps p) {
-  Row(id, .layout = {.sizing = {width > 0 ? CLAY_SIZING_GROW(width, 0) : Grow(), Fit()}}) {
+  Row(id, .layout = {.sizing = {width > 0 ? GrowMinMax(width, 0) : Grow(), Fit()}}) {
     ui_text(t, text, p);
   }
 }

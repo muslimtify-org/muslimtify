@@ -14,7 +14,7 @@ bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
   Button(
       id,
       .layout =
-          {.sizing = {CLAY_SIZING_FIT(h), Fixed(h)},
+          {.sizing = {FitMinMax(h, 0), Fixed(h)},
            .padding = PadSymmetric(10, 0),
            .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}},
       .backgroundColor = fill,

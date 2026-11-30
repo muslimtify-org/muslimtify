@@ -85,8 +85,7 @@ PrayerListEvent ui_prayer_list(
   PrayerListEvent ev = {0};
   time_t now = time(NULL);
   Column(
-      "prayers",
-      .layout = {.sizing = {CLAY_SIZING_GROW(LIST_MIN, LIST_MAX), Fit()}, .childGap = SPACE_3}
+      "prayers", .layout = {.sizing = {GrowMinMax(LIST_MIN, LIST_MAX), Fit()}, .childGap = SPACE_3}
   ) {
     Row("prayers.head",
         .layout = {.sizing = {Grow(), Fit()}, .childAlignment = {.y = AlignYCenter()}}) {

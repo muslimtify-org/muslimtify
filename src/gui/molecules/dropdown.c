@@ -59,7 +59,7 @@ int ui_dropdown(
   if (!*open) {
     return -1;
   }
-  float w = Clay_GetElementData(CC_SID(CC_StrIntern(id))).boundingBox.width;
+  float w = CC_ElementDataOf(id).boundingBox.width;
   int rows = count < DROPDOWN_MAX_ROWS ? count : DROPDOWN_MAX_ROWS;
   CC_ScrollUpdate(&scroll, list_id, .vertical = true, .wheel = true);
   Column(
