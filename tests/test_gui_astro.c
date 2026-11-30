@@ -51,15 +51,6 @@ int main(void) {
   check_bool("isha altitude", fabs(isha - (-18.0)) < 1.0);
   check_bool("dhuhr altitude", dhuhr > 60.0);
 
-  time_t t = (time_t)1796023500;
-  struct tm tm;
-  gmtime_r(&t, &tm);
-  check_bool("moon instant", tm.tm_year == 126 && tm.tm_mon == 10 && tm.tm_mday == 30 &&
-                                 tm.tm_hour == 7 && tm.tm_min == 25);
-  double illum = astro_moon_illumination(t);
-  printf("illumination %.4f\n", illum);
-  check_bool("moon illumination", fabs(illum - 0.695) < 0.05);
-
   muslimtify_close(mt);
   test_remove_tree(tmpdir);
   printf("gui astro: %d passed, %d failed\n", passed, failed);

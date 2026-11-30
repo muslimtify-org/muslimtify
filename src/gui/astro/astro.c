@@ -2,8 +2,6 @@
 #include <math.h>
 
 #define DEG (3.14159265358979323846 / 180.0)
-#define SYNODIC_MONTH 29.530588853
-#define NEW_MOON_JD 2451550.1
 
 double astro_julian_day(time_t utc) {
   return (double)utc / 86400.0 + 2440587.5;
@@ -22,17 +20,4 @@ double astro_sun_altitude(double lat, double lon, time_t utc) {
   double ha = gmst + lon - ra;
   return asin(sin(lat * DEG) * sin(decl * DEG) + cos(lat * DEG) * cos(decl * DEG) * cos(ha * DEG)) /
          DEG;
-}
-
-double astro_moon_age(time_t utc) {
-  double age = fmod(astro_julian_day(utc) - NEW_MOON_JD, SYNODIC_MONTH);
-  return age < 0 ? age + SYNODIC_MONTH : age;
-}
-
-double astro_moon_elongation(time_t utc) {
-  return astro_moon_age(utc) / SYNODIC_MONTH * 360.0;
-}
-
-double astro_moon_illumination(time_t utc) {
-  return (1.0 - cos(astro_moon_elongation(utc) * DEG)) / 2.0;
 }
