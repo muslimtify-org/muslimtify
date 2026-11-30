@@ -18,7 +18,7 @@ int ui_dropdown(
   static CC_Scroll scroll;
   int picked = -1;
   bool has_sel = selected >= 0 && selected < count;
-  const char *list_id = ui_id(id, "list", -1);
+  const char *list_id = CC_StrIntern(ui_id(id, "list", -1)).chars;
 
   if (CC_Clicked(id)) {
     *open = !*open;
