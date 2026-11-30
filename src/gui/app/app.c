@@ -110,11 +110,12 @@ void app_refresh(AppState *s) {
   }
   s->range_count = 0;
   MuslimtifyError err = load_range(s);
+  s->range_error = MUSLIMTIFY_OK;
   if (err != MUSLIMTIFY_OK) {
     s->range_count = 0;
-    // No location is shown by its own empty state, not as a toast.
+    // No location is shown by its own empty state, not as an error.
     if (err != MUSLIMTIFY_ERR_NO_LOCATION) {
-      app_toast(s, err, NULL);
+      s->range_error = err;
     }
   }
 }

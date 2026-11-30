@@ -33,6 +33,7 @@ typedef struct {
   RangeMode range_mode;
   MuslimtifyDay range[MUSLIMTIFY_MAX_RANGE_DAYS];
   size_t range_count;
+  MuslimtifyError range_error; // why range is empty, shown as a toast only when the user applies it
   CC_TextEdit range_start, range_end; // yyyy-mm-dd
   CC_TextEdit lat, lon, timezone, city, country, adhan_file;
   CC_TextEdit add_minutes[MUSLIMTIFY_PRAYER_COUNT][2]; // [prayer][after]

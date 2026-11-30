@@ -79,6 +79,7 @@ static void reminder_cell(
           }
         } else if (last && ui_chip(t, ui_id(cell, "plus", -1), "+", CHIP_OUTLINE)) {
           *ev = (NotifEvent){.action = NOTIF_OPEN_ADD, .prayer = p, .after = after};
+          CC_TextInputFocus(ui_id(cell, "add", -1));
         }
       }
       first = end;

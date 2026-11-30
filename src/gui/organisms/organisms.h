@@ -1,16 +1,15 @@
 #ifndef MUSLIMTIFY_GUI_ORGANISMS_H
 #define MUSLIMTIFY_GUI_ORGANISMS_H
 
-#include "app/app.h"
 #include "muslimtify.h"
 #include "theme/theme.h"
 #include <stdbool.h>
 
 typedef struct {
-  int tab; // the clicked Screen, -1 when none
+  int tab; // the clicked tab index (a Screen), -1 when none
   bool toggle_theme;
 } TopbarEvent;
-TopbarEvent ui_topbar(const Theme *t, Screen active);
+TopbarEvent ui_topbar(const Theme *t, int active);
 // Releases the icon texture. Call before CC_Shutdown.
 void ui_topbar_shutdown(void);
 
@@ -90,9 +89,15 @@ typedef struct {
   bool save;
   bool detect;
 } LocationEvent;
-LocationMode location_mode(const AppState *s);
-// Reads s and edits its text fields and refresh_open, never the library.
-LocationEvent ui_location_card(const Theme *t, AppState *s);
+typedef struct {
+  const MuslimtifyLocation *location;
+  LocationMode mode;
+  CC_TextEdit *city, *country, *timezone, *lat, *lon;
+  MuslimtifyError gps_error; // the last failed GPS switch-on, MUSLIMTIFY_OK when none
+  bool *refresh_open;
+} LocationProps;
+// Edits the text fields and refresh_open in props, never the library.
+LocationEvent ui_location_card(const Theme *t, const LocationProps *p);
 
 typedef struct {
   int method; // index for muslimtify_method_at, -1 when not picked

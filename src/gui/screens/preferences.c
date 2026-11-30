@@ -101,6 +101,13 @@ static void on_sound(AppState *s, SoundEvent ev) {
   }
 }
 
+static LocationMode location_mode(const AppState *s) {
+  if (s->location.gps) {
+    return LOCATION_GPS;
+  }
+  return s->location_manual || !s->location.auto_detect ? LOCATION_MANUAL : LOCATION_AUTOMATIC;
+}
+
 static void on_location(AppState *s, LocationEvent ev) {
   if (ev.mode >= 0 && ev.mode != (int)location_mode(s)) {
     s->gps_error = MUSLIMTIFY_OK;
@@ -185,7 +192,23 @@ static void section(AppState *s, const Theme *t, int i) {
     on_sound(s, ui_sound_card(t, &s->notification, &s->adhan_file));
     break;
   case 2:
-    on_location(s, ui_location_card(t, s));
+    on_location(
+        s,
+        ui_location_card(
+            t,
+            &(LocationProps){
+                .location = &s->location,
+                .mode = location_mode(s),
+                .city = &s->city,
+                .country = &s->country,
+                .timezone = &s->timezone,
+                .lat = &s->lat,
+                .lon = &s->lon,
+                .gps_error = s->gps_error,
+                .refresh_open = &s->refresh_open,
+            }
+        )
+    );
     break;
   case 3:
     on_calculation(

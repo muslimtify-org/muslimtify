@@ -47,10 +47,11 @@ static void week_controls(AppState *s, const Theme *t) {
     }
     if (s->range_mode == RANGE_CUSTOM) {
       int ev = ui_text_field(t, "week.start", &s->range_start, "yyyy-mm-dd", false);
-      ui_text_field(t, "week.end", &s->range_end, "yyyy-mm-dd", false);
+      ev |= ui_text_field(t, "week.end", &s->range_end, "yyyy-mm-dd", false);
       bool apply = ui_button(t, "week.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT});
       if (apply || (ev & CC_TEXT_INPUT_SUBMITTED) != 0) {
         app_refresh(s);
+        app_toast(s, s->range_error, NULL);
       }
     }
     Row("week.controls.gap", .layout = {.sizing = {Grow(), Fit()}}) {}

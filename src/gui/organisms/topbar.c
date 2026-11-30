@@ -24,7 +24,7 @@ void ui_topbar_shutdown(void) {
   g_icon = (Texture2D){0};
 }
 
-TopbarEvent ui_topbar(const Theme *t, Screen active) {
+TopbarEvent ui_topbar(const Theme *t, int active) {
   static const char *const tabs[] = {"Today", "Week", "Preferences"};
   TopbarEvent ev = {.tab = -1};
   if (!g_icon_tried) {
@@ -51,7 +51,8 @@ TopbarEvent ui_topbar(const Theme *t, Screen active) {
       ui_text(t, "Muslimtify", (TextProps){.role = TEXT_HEADING});
     }
     Row("topbar.tabs", .layout = {.sizing = {Fixed(TABS_W), Fit()}}) {
-      ev.tab = ui_segmented(t, "topbar.seg", tabs, SCREEN_COUNT, (int)active, true);
+      ev.tab =
+          ui_segmented(t, "topbar.seg", tabs, (int)(sizeof tabs / sizeof tabs[0]), active, true);
     }
     Row("topbar.end",
         .layout = {
