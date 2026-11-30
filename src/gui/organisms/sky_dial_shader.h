@@ -2,7 +2,8 @@
 #define MUSLIMTIFY_GUI_SKY_DIAL_SHADER_H
 
 // Fragment shader for the galaxy dial. Every colour arrives as a uniform. The galaxy turns with
-// u_time as one piece, so its arms keep their shape however long the window stays open.
+// u_time as one piece, so its arms keep their shape however long the window stays open. The
+// "now" marker is a meteor: a flickering head and sparks that stream back along its trail.
 static const char SKY_DIAL_FS[] =
     "#version 330\n"
     "in vec2 fragTexCoord;\n"
@@ -17,6 +18,7 @@ static const char SKY_DIAL_FS[] =
     "\n"
     "const float TAU = 6.28318530718;\n"
     "const float SPIN = 0.05;\n"
+    "const int SPARKS = 36;\n"
     "const float PITCH = 0.24;\n"
     "const float TAIL = 120.0;\n"
     "\n"
@@ -106,9 +108,31 @@ static const char SKY_DIAL_FS[] =
     "    float w = 1.5 + 4.0 * t;\n"
     "    col += c_primary.rgb * pow(t, 1.6) * exp(-rd * rd / (2.0 * w * w)) * 0.9;\n"
     "  }\n"
-    "  float dc = length(p - dir_of(u_now) * u_ring_r);\n"
-    "  col += c_primary.rgb * exp(-dc * dc / 200.0) * 0.9;\n"
-    "  col = mix(col, c_on_surface.rgb, disc(dc, 5.0));\n"
+    "  for (int k = 0; k < SPARKS; k++) {\n"
+    "    float fk = float(k);\n"
+    "    float h1 = hash(vec2(fk, 1.3)), h2 = hash(vec2(fk, 7.9)), h3 = hash(vec2(fk, 4.1));\n"
+    "    float life = fract(u_time * (0.35 + 0.3 * h1) + h2);\n"
+    "    float back = life * TAIL * (0.3 + 0.5 * h3);\n"
+    "    float side = (h1 - 0.5) * 2.0 * (2.0 + 22.0 * life);\n"
+    "    vec2 sp2 = dir_of(u_now - back) * (u_ring_r + side);\n"
+    "    float ds = length(p - sp2);\n"
+    "    float sz = mix(3.2, 1.2, life);\n"
+    "    float glow = exp(-ds * ds / (sz * sz)) * pow(1.0 - life, 1.4);\n"
+    "    vec3 hot = mix(c_on_surface.rgb, c_primary.rgb, smoothstep(0.0, 0.35, life));\n"
+    "    hot = mix(hot, c_error.rgb, smoothstep(0.35, 0.9, life));\n"
+    "    col += hot * glow * 2.0;\n"
+    "  }\n"
+    "  if (behind < 14.0)\n"
+    "    col += c_on_surface.rgb * exp(-behind / 5.0) * exp(-rd * rd / 6.0) * 0.9;\n"
+    "  vec2 hv = p - dir_of(u_now) * u_ring_r;\n"
+    "  float dc = length(hv);\n"
+    "  float flick = 0.85 + 0.1 * sin(u_time * 23.0) + 0.05 * sin(u_time * 41.0);\n"
+    "  vec2 rv = rot(hv, u_time * 1.5);\n"
+    "  float rays = exp(-abs(rv.x) / 0.9) * exp(-abs(rv.y) / 14.0) + exp(-abs(rv.y) / 0.9) "
+    "* exp(-abs(rv.x) / 14.0);\n"
+    "  col += c_primary.rgb * exp(-dc * dc / 260.0) * flick;\n"
+    "  col += c_on_surface.rgb * clamp(rays, 0.0, 1.0) * 0.6 * flick;\n"
+    "  col = mix(col, c_on_surface.rgb, disc(dc, 4.5));\n"
     "\n"
     "  for (int i = 0; i < 5; i++) {\n"
     "    if (u_prayer_at[i] < 0.0) continue;\n"
