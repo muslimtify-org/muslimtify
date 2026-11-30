@@ -1,0 +1,66 @@
+#ifndef MUSLIMTIFY_GUI_APP_H
+#define MUSLIMTIFY_GUI_APP_H
+
+#include "core/gui_config.h"
+#include "muslimtify.h"
+#include <ccompose.h>
+
+typedef enum { SCREEN_TODAY, SCREEN_WEEK, SCREEN_PREFERENCES, SCREEN_COUNT } Screen;
+typedef enum { RANGE_WEEK, RANGE_MONTH, RANGE_CUSTOM } RangeMode;
+typedef enum {
+  BUSY_NONE,
+  BUSY_DETECT,
+  BUSY_GPS_ON,
+  BUSY_DAEMON_INSTALL,
+  BUSY_DAEMON_UNINSTALL,
+  BUSY_TEST,
+  BUSY_TEST_ADHAN
+} BusyJob;
+
+typedef struct {
+  Muslimtify *mt;
+  GuiConfig cfg;
+  Screen screen;
+  long day_offset; // Today's date stepper
+  MuslimtifyDay day;
+  MuslimtifyNext next;
+  MuslimtifyLocation location;
+  MuslimtifyNotification notification;
+  MuslimtifyMethodInfo method;
+  MuslimtifyMadhab madhab;
+  int time_format;
+  MuslimtifyDaemonStatus daemon;
+  RangeMode range_mode;
+  MuslimtifyDay range[MUSLIMTIFY_MAX_RANGE_DAYS];
+  size_t range_count;
+  MuslimtifyError range_error; // why range is empty, shown as a toast only when the user applies it
+  CC_TextEdit range_start, range_end; // yyyy-mm-dd
+  CC_TextEdit lat, lon, timezone, city, country, adhan_file;
+  CC_TextEdit add_minutes[MUSLIMTIFY_PRAYER_COUNT][2]; // [prayer][after]
+  int adding_prayer, adding_after;                     // -1 when no add field is open
+  bool method_open, refresh_open;                      // dropdowns
+  bool location_manual;      // Manual picked while auto-detect is still on
+  MuslimtifyError gps_error; // the last failed GPS switch-on, MUSLIMTIFY_OK when none
+  float prefs_scroll_y;      // CC_Scroll state lives here too
+  BusyJob busy;              // run on the frame after it is drawn
+  int busy_frames;
+  char toast[256];
+  bool toast_error;
+  double toast_until; // GetTime() deadline
+} AppState;
+
+MuslimtifyError app_open(AppState *s);
+void app_close(AppState *s);
+// Re-read every snapshot from the handle (after any action or a minute tick).
+void app_refresh(AppState *s);
+// Switch screen after taking up config changes made elsewhere.
+void app_set_screen(AppState *s, Screen screen);
+void app_toast(AppState *s, MuslimtifyError err, const char *ok_message);
+// Stop a playing adhan and toast the outcome.
+void app_stop_adhan(AppState *s);
+// Queue a busy job unless one is already queued.
+void app_queue(AppState *s, BusyJob job);
+// Run the queued busy job once it has been visible for one frame.
+void app_run_busy(AppState *s);
+
+#endif // MUSLIMTIFY_GUI_APP_H

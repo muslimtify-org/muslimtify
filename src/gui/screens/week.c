@@ -1,0 +1,188 @@
+#include "app/actions.h"
+#include "atoms/atoms.h"
+#include "molecules/molecules.h"
+#include "organisms/organisms.h"
+#include "screens/screens.h"
+#include "tokens/tokens.h"
+#include <ccompose.h>
+#include <stdio.h>
+#include <time.h>
+
+enum { DAY_COLUMNS_MAX = 7, DATE_FIELD_W = 130, TABLE_DAY_W = 130, TABLE_CELL_W = 100 };
+
+static CC_Scroll table_scroll;
+
+static bool is_today(const MuslimtifyDay *d, const struct tm *now) {
+  return d->year == now->tm_year + 1900 && d->month == now->tm_mon + 1 && d->day == now->tm_mday;
+}
+
+static void seed_custom_range(AppState *s) {
+  if (s->range_count == 0) {
+    return;
+  }
+  const MuslimtifyDay *a = &s->range[0];
+  const MuslimtifyDay *b = &s->range[s->range_count - 1];
+  char buf[16];
+  snprintf(buf, sizeof buf, "%04d-%02d-%02d", a->year, a->month, a->day);
+  CC_TextEditSet(&s->range_start, buf);
+  snprintf(buf, sizeof buf, "%04d-%02d-%02d", b->year, b->month, b->day);
+  CC_TextEditSet(&s->range_end, buf);
+}
+
+static void week_controls(AppState *s, const Theme *t) {
+  static const char *const ranges[] = {"Week", "Month", "Custom range"};
+  static const char *const formats[] = {"24-hour", "12-hour"};
+  Row("week.controls",
+      .layout = {
+          .sizing = {Grow(), Fit()}, .childGap = SPACE_4, .childAlignment = {.y = AlignYCenter()}
+      }) {
+    int pick = ui_segmented(t, "week.range", ranges, 3, (int)s->range_mode, false);
+    if (pick >= 0 && pick != (int)s->range_mode) {
+      s->range_mode = (RangeMode)pick;
+      if (s->range_mode == RANGE_CUSTOM) {
+        seed_custom_range(s);
+      } else {
+        app_refresh(s);
+      }
+    }
+    if (s->range_mode == RANGE_CUSTOM) {
+      int ev = ui_text_field(t, "week.start", &s->range_start, "yyyy-mm-dd", false);
+      ev |= ui_text_field(t, "week.end", &s->range_end, "yyyy-mm-dd", false);
+      bool apply = ui_button(t, "week.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT});
+      if (apply || (ev & CC_TEXT_INPUT_SUBMITTED) != 0) {
+        app_refresh(s);
+        app_toast(s, s->range_error, NULL);
+      }
+    }
+    Row("week.controls.gap", .layout = {.sizing = {Grow(), Fit()}}) {}
+    int fmt = ui_segmented(t, "week.format", formats, 2, s->time_format == 12 ? 1 : 0, false);
+    if (fmt >= 0) {
+      int want = fmt == 1 ? 12 : 24;
+      if (want != s->time_format) {
+        app_toast(s, act_set_time_format(s->mt, want), NULL);
+        app_refresh(s);
+      }
+    }
+  }
+}
+
+static void week_columns(const AppState *s, const Theme *t, const struct tm *now) {
+  Row("week.days", .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_3}) {
+    for (size_t i = 0; i < s->range_count; i++) {
+      char id[32];
+      snprintf(id, sizeof id, "week.day%zu", i);
+      ui_week_column(
+          t,
+          id,
+          &s->range[i],
+          i > 0 ? &s->range[i - 1] : NULL,
+          is_today(&s->range[i], now),
+          s->time_format
+      );
+    }
+  }
+}
+
+static void table_cell(const Theme *t, const char *id, float width, const char *text, TextProps p) {
+  Row(id, .layout = {.sizing = {width > 0 ? CLAY_SIZING_GROW(width, 0) : Grow(), Fit()}}) {
+    ui_text(t, text, p);
+  }
+}
+
+static void week_table(const AppState *s, const Theme *t, const struct tm *now) {
+  CC_ScrollUpdate(&table_scroll, "week.rows", .vertical = true, .wheel = true, .drag = true);
+  Column("week.table", .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_2}) {
+    Row("week.thead", .layout = {.sizing = {Grow(), Fit()}, .padding = PadSymmetric(SPACE_4, 0)}) {
+      table_cell(t, "week.th.day", TABLE_DAY_W, "DAY", (TextProps){.role = TEXT_EYEBROW});
+      for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
+        char name[16];
+        snprintf(name, sizeof name, "%s", muslimtify_prayer_name((MuslimtifyPrayerType)i));
+        for (char *c = name; *c != '\0'; c++) {
+          *c = (char)((*c >= 'a' && *c <= 'z') ? *c - 32 : *c);
+        }
+        table_cell(
+            t, ui_id("week.th", "p", i), TABLE_CELL_W, name, (TextProps){.role = TEXT_EYEBROW}
+        );
+      }
+    }
+    Column(
+        "week.rows",
+        .clip = ClipY(table_scroll.offset.y),
+        .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_1}
+    ) {
+      for (size_t r = 0; r < s->range_count; r++) {
+        const MuslimtifyDay *d = &s->range[r];
+        bool today = is_today(d, now);
+        CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
+        char id[32], name[16], date[16], label[40];
+        snprintf(id, sizeof id, "week.row%zu", r);
+        bool friday = ui_week_day_text(d, name, sizeof name, date, sizeof date);
+        snprintf(label, sizeof label, "%s %s%s", name, date, friday ? " (Jumu'ah)" : "");
+        Row(id,
+            .layout =
+                {.sizing = {Grow(), Fit()},
+                 .padding = PadSymmetric(SPACE_4, SPACE_2),
+                 .childAlignment = {.y = AlignYCenter()}},
+            .backgroundColor = today ? t->c.secondary : t->c.surface,
+            .cornerRadius = RadiusAll(RADIUS_SM),
+            .border = {.color = t->c.border, .width = BorderAll(today ? 0 : 1)}) {
+          table_cell(
+              t,
+              ui_id(id, "day", -1),
+              TABLE_DAY_W,
+              label,
+              (TextProps){.role = TEXT_BODY_STRONG, .color = ink}
+          );
+          for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
+            char tm[MUSLIMTIFY_TIME_STR_SIZE];
+            muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
+            table_cell(
+                t, ui_id(id, "c", i), TABLE_CELL_W, tm, (TextProps){.role = TEXT_BODY, .color = ink}
+            );
+          }
+        }
+      }
+    }
+  }
+}
+
+void screen_week(AppState *s, const Theme *t) {
+  time_t now_t = time(NULL);
+  struct tm now = *localtime(&now_t);
+  char title[MUSLIMTIFY_CITY_SIZE + 40];
+  const char *place = s->location.city[0] != '\0' ? s->location.city : s->location.timezone;
+  const char *span = s->range_mode == RANGE_WEEK    ? "This week"
+                     : s->range_mode == RANGE_MONTH ? "This month"
+                                                    : "These days";
+  if (place[0] != '\0') {
+    snprintf(title, sizeof title, "%s in %s", span, place);
+  } else {
+    snprintf(title, sizeof title, "%s", span);
+  }
+  Column(
+      "week",
+      .layout = {.sizing = {Grow(), Grow()}, .padding = PadAll(SPACE_12), .childGap = SPACE_6}
+  ) {
+    ui_text(t, title, (TextProps){.role = TEXT_TITLE});
+    week_controls(s, t);
+    if (s->range_count == 0) {
+      Row("week.empty", .layout = {.sizing = {Grow(), Grow()}}) {
+        ui_text(
+            t,
+            s->location.is_set ? "Enter a valid date range." : "Set a location in Preferences.",
+            (TextProps){.role = TEXT_BODY}
+        );
+      }
+    } else if (s->range_count <= DAY_COLUMNS_MAX) {
+      week_columns(s, t, &now);
+    } else {
+      week_table(s, t, &now);
+    }
+    OffsetsEvent ev = ui_offsets_bar(t, &s->notification);
+    if (ev.target >= 0) {
+      int target = ev.target == OFFSETS_ALL ? ACT_ALL_PRAYERS : ev.target;
+      app_toast(s, act_step_offset(s->mt, target, ev.delta), NULL);
+      app_refresh(s);
+    }
+  }
+}

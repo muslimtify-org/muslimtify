@@ -7,18 +7,44 @@ set(CCOMPOSE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(ccompose
     GIT_REPOSITORY https://github.com/rizukirr/ccompose.git
-    GIT_TAG v0.1.5
+    GIT_TAG v0.1.6
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(ccompose)
 
 add_library(muslimtify_gui_lib OBJECT
-    themes/fonts.c
-    themes/themes.c
-    widgets/header.c
-    dashboard/components/prayer_time_card.c
-    widgets/toggle.c
-    dashboard/content.c
+    tokens/palette.c
+    theme/theme.c
+    theme/fonts.c
     core/gui_config.c
+    astro/astro.c
+    app/app.c
+    app/actions.c
+    app/parse.c
+    atoms/text.c
+    atoms/button.c
+    atoms/chip.c
+    atoms/toggle.c
+    atoms/divider.c
+    atoms/text_field.c
+    molecules/segmented.c
+    molecules/field.c
+    molecules/stepper.c
+    molecules/dropdown.c
+    molecules/toast.c
+    molecules/section_header.c
+    organisms/sky_dial.c
+    organisms/topbar.c
+    organisms/prayer_list.c
+    organisms/week_column.c
+    organisms/offsets_bar.c
+    organisms/notifications_table.c
+    organisms/sound_card.c
+    organisms/location_card.c
+    organisms/calculation_card.c
+    organisms/service_card.c
+    screens/today.c
+    screens/week.c
+    screens/preferences.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
 # The GUI's own headers, for the binary and for anything that links this target.
@@ -71,4 +97,9 @@ install(TARGETS muslimtify-gui DESTINATION ${CMAKE_INSTALL_BINDIR})
 # fonts.c looks these up under <prefix>/share/muslimtify/fonts.
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/assets/fonts/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/fonts
-    FILES_MATCHING PATTERN "*.ttf")
+    FILES_MATCHING PATTERN "*.ttf"
+    PATTERN "OFL.txt")
+
+# topbar.c looks the icon up under <prefix>/share/muslimtify.
+install(FILES ${PROJECT_SOURCE_DIR}/assets/muslimtify.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify)

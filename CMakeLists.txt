@@ -262,6 +262,8 @@ if(BUILD_TESTING)
         # is listed here, so adding one means adding it to this line.
         add_test(NAME layers
             COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_layers.sh ${PROJECT_SOURCE_DIR} src/cli src/gui)
+        add_test(NAME gui_atomic
+            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_gui_atomic.sh ${PROJECT_SOURCE_DIR})
     endif()
 
     add_executable(test_prayer_checker tests/test_prayer_checker.c)
@@ -313,6 +315,25 @@ if(BUILD_TESTING)
     muslimtify_link_test(test_gui_config)
     add_test(NAME gui_config COMMAND test_gui_config)
     muslimtify_isolate_test(gui_config)
+
+    add_executable(test_gui_astro tests/test_gui_astro.c
+        src/gui/astro/astro.c)
+    muslimtify_set_target_defaults(test_gui_astro)
+    target_include_directories(test_gui_astro PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/gui)
+    muslimtify_link_test(test_gui_astro)
+    add_test(NAME gui_astro COMMAND test_gui_astro)
+    muslimtify_isolate_test(gui_astro)
+
+    add_executable(test_gui_actions tests/test_gui_actions.c
+        src/gui/app/actions.c src/gui/app/parse.c
+        src/gui/core/gui_config.c)
+    muslimtify_set_target_defaults(test_gui_actions)
+    target_include_directories(test_gui_actions PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/gui)
+    muslimtify_link_test(test_gui_actions)
+    add_test(NAME gui_actions COMMAND test_gui_actions)
+    muslimtify_isolate_test(gui_actions)
 
     add_executable(test_muslimtify_cycle tests/test_muslimtify_cycle.c)
     muslimtify_set_target_defaults(test_muslimtify_cycle)

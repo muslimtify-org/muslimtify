@@ -1,0 +1,43 @@
+#include "tokens/palette.h"
+
+const Palette PALETTE_DARK = {
+    .primary = Color(214, 182, 95, 255),
+    .on_primary = Color(58, 52, 36, 255),
+    .secondary = Color(58, 52, 36, 255),
+    .on_secondary = Color(214, 182, 95, 255),
+    .surface = Color(11, 18, 32, 255),
+    .on_surface = Color(241, 244, 242, 255),
+    .surface_alt = Color(17, 28, 44, 255),
+    .on_surface_alt = Color(241, 244, 242, 255),
+    .container = Color(21, 33, 49, 255),
+    .on_container = Color(241, 244, 242, 255),
+    .container_alt = Color(27, 41, 58, 255),
+    .on_container_alt = Color(241, 244, 242, 255),
+    .accent = Color(27, 41, 58, 255),
+    .on_accent = Color(241, 244, 242, 255),
+    .disabled = Color(170, 183, 177, 255),
+    .border = Color(48, 65, 84, 255),
+    .error = Color(224, 139, 125, 255),
+    .on_error = Color(5, 10, 23, 255),
+};
+
+const Palette PALETTE_LIGHT = {
+    .primary = Color(233, 200, 119, 255),
+    .on_primary = Color(18, 28, 42, 255),
+    .secondary = Color(250, 245, 231, 255),
+    .on_secondary = Color(18, 28, 42, 255),
+    .surface = Color(245, 243, 237, 255),
+    .on_surface = Color(18, 28, 42, 255),
+    .surface_alt = Color(196, 207, 199, 255),
+    .on_surface_alt = Color(18, 28, 42, 255),
+    .container = Color(255, 255, 255, 255),
+    .on_container = Color(18, 28, 42, 255),
+    .container_alt = Color(248, 249, 255, 255),
+    .on_container_alt = Color(18, 28, 42, 255),
+    .accent = Color(217, 228, 220, 255),
+    .on_accent = Color(18, 28, 42, 255),
+    .disabled = Color(169, 185, 175, 255),
+    .border = Color(221, 227, 222, 255),
+    .error = Color(224, 139, 125, 255),
+    .on_error = Color(18, 28, 42, 255),
+};
