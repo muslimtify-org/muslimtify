@@ -80,7 +80,7 @@ int main(int argc, char **argv) {
     Column("Root", .layout = {.sizing = {Grow(), Grow()}}, .backgroundColor = theme.c.surface) {
       TopbarEvent top = ui_topbar(&theme, s.screen);
       if (top.tab >= 0) {
-        s.screen = (Screen)top.tab;
+        app_set_screen(&s, (Screen)top.tab);
       }
       if (top.toggle_theme) {
         s.cfg.prefer_dark = !s.cfg.prefer_dark;

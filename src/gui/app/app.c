@@ -85,6 +85,12 @@ static MuslimtifyError load_range(AppState *s) {
   );
 }
 
+void app_set_screen(AppState *s, Screen screen) {
+  muslimtify_reload(s->mt);
+  s->screen = screen;
+  app_refresh(s);
+}
+
 void app_refresh(AppState *s) {
   muslimtify_get_location(s->mt, &s->location);
   muslimtify_get_notification(s->mt, &s->notification);

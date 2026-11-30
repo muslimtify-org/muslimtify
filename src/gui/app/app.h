@@ -52,6 +52,8 @@ MuslimtifyError app_open(AppState *s);
 void app_close(AppState *s);
 // Re-read every snapshot from the handle (after any action or a minute tick).
 void app_refresh(AppState *s);
+// Switch screen after taking up config changes made elsewhere.
+void app_set_screen(AppState *s, Screen screen);
 void app_toast(AppState *s, MuslimtifyError err, const char *ok_message);
 // Stop a playing adhan and toast the outcome.
 void app_stop_adhan(AppState *s);

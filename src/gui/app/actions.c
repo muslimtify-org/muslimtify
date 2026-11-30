@@ -14,6 +14,11 @@ static MuslimtifyError commit(Muslimtify *mt, MuslimtifyError err) {
   return err;
 }
 
+// Take up changes made elsewhere before editing, so the save does not undo them.
+static MuslimtifyError fresh(Muslimtify *mt) {
+  return muslimtify_reload(mt);
+}
+
 static int cmp_desc(const void *a, const void *b) {
   return *(const int *)b - *(const int *)a;
 }
@@ -29,10 +34,18 @@ store_list(Muslimtify *mt, MuslimtifyPrayerType p, bool after, const int *v, siz
 }
 
 MuslimtifyError act_set_enabled(Muslimtify *mt, MuslimtifyPrayerType p, bool on) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_prayer_enabled(mt, p, on));
 }
 
 MuslimtifyError act_set_adhan(Muslimtify *mt, MuslimtifyPrayerType p, bool on) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_prayer_adhan(mt, p, on));
 }
 
@@ -43,8 +56,11 @@ act_add_reminder(Muslimtify *mt, MuslimtifyPrayerType p, bool after, const char 
   if (err != MUSLIMTIFY_OK) {
     return err;
   }
+  err = fresh(mt);
   MuslimtifyNotification n;
-  err = muslimtify_get_notification(mt, &n);
+  if (err == MUSLIMTIFY_OK) {
+    err = muslimtify_get_notification(mt, &n);
+  }
   if (err != MUSLIMTIFY_OK) {
     return err;
   }
@@ -67,7 +83,10 @@ act_add_reminder(Muslimtify *mt, MuslimtifyPrayerType p, bool after, const char 
 
 MuslimtifyError act_remove_reminder(Muslimtify *mt, MuslimtifyPrayerType p, bool after, int index) {
   MuslimtifyNotification n;
-  MuslimtifyError err = muslimtify_get_notification(mt, &n);
+  MuslimtifyError err = fresh(mt);
+  if (err == MUSLIMTIFY_OK) {
+    err = muslimtify_get_notification(mt, &n);
+  }
   if (err != MUSLIMTIFY_OK) {
     return err;
   }
@@ -88,7 +107,10 @@ MuslimtifyError act_remove_reminder(Muslimtify *mt, MuslimtifyPrayerType p, bool
 
 MuslimtifyError act_copy_reminders_to_all(Muslimtify *mt, MuslimtifyPrayerType from) {
   MuslimtifyNotification n;
-  MuslimtifyError err = muslimtify_get_notification(mt, &n);
+  MuslimtifyError err = fresh(mt);
+  if (err == MUSLIMTIFY_OK) {
+    err = muslimtify_get_notification(mt, &n);
+  }
   const MuslimtifyPrayerSettings *src = &n.prayers[from];
   for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT && err == MUSLIMTIFY_OK; i++) {
     MuslimtifyPrayerType p = (MuslimtifyPrayerType)i;
@@ -113,7 +135,10 @@ MuslimtifyError act_copy_reminders_to_all(Muslimtify *mt, MuslimtifyPrayerType f
 
 MuslimtifyError act_step_offset(Muslimtify *mt, int prayer_or_all, int delta) {
   MuslimtifyNotification n;
-  MuslimtifyError err = muslimtify_get_notification(mt, &n);
+  MuslimtifyError err = fresh(mt);
+  if (err == MUSLIMTIFY_OK) {
+    err = muslimtify_get_notification(mt, &n);
+  }
   for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT && err == MUSLIMTIFY_OK; i++) {
     if (prayer_or_all == ACT_ALL_PRAYERS || prayer_or_all == i) {
       err = muslimtify_set_prayer_offset(mt, (MuslimtifyPrayerType)i, n.prayers[i].offset + delta);
@@ -123,7 +148,10 @@ MuslimtifyError act_step_offset(Muslimtify *mt, int prayer_or_all, int delta) {
 }
 
 MuslimtifyError act_set_adhan_file(Muslimtify *mt, const char *path) {
-  MuslimtifyError err = MUSLIMTIFY_OK;
+  if (path == NULL || path[0] == '\0') {
+    return MUSLIMTIFY_ERR_INVALID_VALUE;
+  }
+  MuslimtifyError err = fresh(mt);
   for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT && err == MUSLIMTIFY_OK; i++) {
     err = muslimtify_set_prayer_adhan_file(mt, (MuslimtifyPrayerType)i, path);
   }
@@ -131,10 +159,18 @@ MuslimtifyError act_set_adhan_file(Muslimtify *mt, const char *path) {
 }
 
 MuslimtifyError act_set_sound(Muslimtify *mt, MuslimtifySoundMode mode) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_sound_mode(mt, mode));
 }
 
 MuslimtifyError act_set_urgency(Muslimtify *mt, MuslimtifyUrgency urgency) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_urgency(mt, urgency));
 }
 
@@ -151,8 +187,11 @@ MuslimtifyError act_set_manual_location(
   if (err != MUSLIMTIFY_OK) {
     return err;
   }
+  err = fresh(mt);
   // set_coordinates resets city, country and timezone, so they follow it.
-  err = muslimtify_set_coordinates(mt, la, lo);
+  if (err == MUSLIMTIFY_OK) {
+    err = muslimtify_set_coordinates(mt, la, lo);
+  }
   if (err == MUSLIMTIFY_OK && city && city[0] != '\0') {
     err = muslimtify_set_city(mt, city);
   }
@@ -166,30 +205,58 @@ MuslimtifyError act_set_manual_location(
 }
 
 MuslimtifyError act_set_refresh_interval(Muslimtify *mt, long long seconds) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_refresh_interval(mt, seconds));
 }
 
 MuslimtifyError act_set_method(Muslimtify *mt, const char *key) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_method(mt, key));
 }
 
 MuslimtifyError act_method_from_country(Muslimtify *mt) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_method_from_country(mt));
 }
 
 MuslimtifyError act_set_madhab(Muslimtify *mt, MuslimtifyMadhab madhab) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_madhab(mt, madhab));
 }
 
 MuslimtifyError act_set_time_format(Muslimtify *mt, int format) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_time_format(mt, format));
 }
 
 MuslimtifyError act_detect_location(Muslimtify *mt, MuslimtifyDetection *out) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_detect_location(mt, out));
 }
 
 MuslimtifyError act_set_gps(Muslimtify *mt, bool on, bool *has_fix) {
+  MuslimtifyError err = fresh(mt);
+  if (err != MUSLIMTIFY_OK) {
+    return err;
+  }
   return commit(mt, muslimtify_set_gps(mt, on, has_fix));
 }
 

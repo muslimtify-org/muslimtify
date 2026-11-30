@@ -173,6 +173,24 @@ static void test_parse(void) {
   check("double junk", !is_ok(parse_double("1x", &v)));
 }
 
+static void test_fresh(void) {
+  Muslimtify *second = NULL;
+  check("second open", is_ok(muslimtify_open(&second)));
+  check("second city", is_ok(muslimtify_set_city(second, "Bandung")));
+  check("second save", is_ok(muslimtify_save(second)));
+  muslimtify_close(second);
+  check("gui disable asr", is_ok(act_set_enabled(mt, MUSLIMTIFY_ASR, false)));
+  MuslimtifyNotification n = notif();
+  check("asr disabled", !n.prayers[MUSLIMTIFY_ASR].enabled);
+  check("city kept", strcmp(loc().city, "Bandung") == 0);
+
+  char before[MUSLIMTIFY_PATH_SIZE];
+  snprintf(before, sizeof before, "%s", notif().prayers[MUSLIMTIFY_FAJR].adhan_file);
+  check("adhan empty", act_set_adhan_file(mt, "") == MUSLIMTIFY_ERR_INVALID_VALUE);
+  check("adhan null", act_set_adhan_file(mt, NULL) == MUSLIMTIFY_ERR_INVALID_VALUE);
+  check("adhan empty unchanged", strcmp(notif().prayers[MUSLIMTIFY_FAJR].adhan_file, before) == 0);
+}
+
 int main(void) {
   char dir[256];
   if (!test_tmpdir(dir, sizeof dir, "guiactions")) {
@@ -186,6 +204,7 @@ int main(void) {
   }
   test_prayers(dir);
   test_settings();
+  test_fresh();
   test_parse();
   muslimtify_close(mt);
   test_remove_tree(dir);

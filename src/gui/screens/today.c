@@ -177,7 +177,7 @@ void screen_today(AppState *s, const Theme *t) {
       app_queue(s, BUSY_TEST_ADHAN);
     }
     if (ev.edit) {
-      s->screen = SCREEN_PREFERENCES;
+      app_set_screen(s, SCREEN_PREFERENCES);
     }
     if (ev.stop_adhan) {
       app_stop_adhan(s);

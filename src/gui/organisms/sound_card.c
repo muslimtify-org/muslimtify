@@ -27,9 +27,14 @@ SoundEvent ui_sound_card(const Theme *t, const MuslimtifyNotification *n, CC_Tex
               .childGap = SPACE_2,
               .childAlignment = {.y = AlignYCenter()}
           }) {
-        int in = ui_text_field(t, "sound.file.field", adhan_file, "Bundled adhan", true);
-        bool apply = ui_button(t, "sound.file.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT});
-        ev.apply_file = apply || (in & CC_TEXT_INPUT_SUBMITTED) != 0;
+        int in = ui_text_field(
+            t, "sound.file.field", adhan_file, "Path to an audio file (mp3, wav, ogg)", true
+        );
+        bool empty = adhan_file->len == 0;
+        bool apply = ui_button(
+            t, "sound.file.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT, .disabled = empty}
+        );
+        ev.apply_file = !empty && (apply || (in & CC_TEXT_INPUT_SUBMITTED) != 0);
       }
     }
     Row("sound.tests", .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_2}) {
