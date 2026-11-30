@@ -237,38 +237,30 @@ static void section(AppState *s, const Theme *t, int i) {
   }
 }
 
-static Clay_BoundingBox box_of(const char *id) {
-  return Clay_GetElementData(CC_SID(CC_StrIntern(id))).boundingBox;
-}
-
+// A navigation drawer: the list on the left picks one section and only that section is shown,
+// so the highlight always matches the content. A section taller than the window scrolls on its
+// own, from the top each time it is opened.
 void screen_preferences(AppState *s, const Theme *t) {
-  // Section tops from the last frame, relative to the top of the scrolling column.
-  Clay_ElementData content = Clay_GetElementData(CC_SID(CC_StrIntern("prefs.content")));
-  float top[SECTION_COUNT] = {0};
-  int active = 0;
-  for (int i = 0; i < SECTION_COUNT && content.found; i++) {
-    top[i] = box_of(ui_id("prefs.sec", "", i)).y - content.boundingBox.y;
-    if (top[i] <= 1) {
-      active = i;
-    }
+  if (s->prefs_section < 0 || s->prefs_section >= SECTION_COUNT) {
+    s->prefs_section = 0;
   }
-  int jump = -1;
   CC_Scroll scroll = {.offset = {0, s->prefs_scroll_y}};
   CC_ScrollUpdate(&scroll, "prefs.content", .vertical = true, .wheel = true);
+  int pick = -1;
   Row("prefs",
       .layout = {
           .sizing = {Grow(), Grow()}, .padding = {SPACE_8, SPACE_8, SPACE_8, 0}, .childGap = SPACE_8
       }) {
-    Column("prefs.index", .layout = {.sizing = {Fixed(INDEX_W), Fit()}, .childGap = SPACE_1}) {
+    Column("prefs.drawer", .layout = {.sizing = {Fixed(INDEX_W), Fit()}, .childGap = SPACE_1}) {
       for (int i = 0; i < SECTION_COUNT; i++) {
-        ButtonKind kind = i == active ? BUTTON_SOFT : BUTTON_GHOST;
+        ButtonKind kind = i == s->prefs_section ? BUTTON_SOFT : BUTTON_GHOST;
         if (ui_button(
                 t,
-                ui_id("prefs.idx", "", i),
+                ui_id("prefs.nav", "", i),
                 SECTIONS[i],
                 (ButtonProps){.kind = kind, .fill_width = true}
             )) {
-          jump = i;
+          pick = i;
         }
       }
     }
@@ -278,17 +270,18 @@ void screen_preferences(AppState *s, const Theme *t) {
         .layout = {
             .sizing = {CLAY_SIZING_GROW(0, CONTENT_MAX_W), Grow()},
             .padding = {.bottom = SPACE_8},
-            .childGap = SPACE_8
+            .childGap = SPACE_3
         }
     ) {
-      for (int i = 0; i < SECTION_COUNT; i++) {
-        Column(
-            ui_id("prefs.sec", "", i), .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_3}
-        ) {
-          section(s, t, i);
-        }
-      }
+      section(s, t, s->prefs_section);
     }
   }
-  s->prefs_scroll_y = jump >= 0 ? scroll.offset.y - top[jump] : scroll.offset.y;
+  s->prefs_scroll_y = scroll.offset.y;
+  if (pick >= 0 && pick != s->prefs_section) {
+    s->prefs_section = pick;
+    s->prefs_scroll_y = 0;
+    s->method_open = false;
+    s->refresh_open = false;
+    close_add(s);
+  }
 }

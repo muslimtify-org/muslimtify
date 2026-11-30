@@ -42,6 +42,7 @@ typedef struct {
   bool location_manual;      // Manual picked while auto-detect is still on
   MuslimtifyError gps_error; // the last failed GPS switch-on, MUSLIMTIFY_OK when none
   float prefs_scroll_y;      // CC_Scroll state lives here too
+  int prefs_section;         // the Preferences section the drawer shows
   BusyJob busy;              // run on the frame after it is drawn
   int busy_frames;
   char toast[256];
