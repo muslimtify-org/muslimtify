@@ -42,6 +42,7 @@ typedef enum {
   C_PRIMARY,
   C_ON_SURFACE,
   C_ERROR,
+  C_DISABLED,
   U_COUNT
 } Uniform;
 
@@ -59,6 +60,7 @@ static const char *const UNIFORM_NAMES[U_COUNT] = {
     "c_primary",
     "c_on_surface",
     "c_error",
+    "c_disabled",
 };
 
 typedef struct {
@@ -133,6 +135,7 @@ static void paint_dial(CC_BoundingBox bb, void *user) {
   set_color(C_PRIMARY, f->space->primary);
   set_color(C_ON_SURFACE, f->space->on_surface);
   set_color(C_ERROR, f->space->error);
+  set_color(C_DISABLED, f->space->disabled);
   DrawTexturePro(
       white,
       (Rectangle){0, 0, 1, 1},
@@ -176,32 +179,44 @@ void ui_sky_dial(
   float label_w = LABEL_W * k, label_h = LABEL_H * k;
   float label_r = size / 2 + LABEL_OUT * k;
   uint16_t mx = (uint16_t)margin_x(t), my = (uint16_t)margin_y(t);
+  // The porthole casts a soft shadow so it sits in the page instead of on it. The Draw element's
+  // own .custom slot holds the paint callback, so the shadow goes on a wrapper of the same size.
+  CC_CustomElementConfig shadow =
+      Shadow(.offset = {0, 6}, .blur = 22, .color = theme_alpha(t->space->surface, 0.35f));
   Column(ui_id(id, "frame", -1), .layout = {.padding = {mx, mx, my, my}}) {
-    Draw(id, paint_dial, &frame, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
-      for (int i = 0; i < PRAYERS; i++) {
-        if (in->prayer_minutes[i] < 0) {
-          continue;
-        }
-        bool next = i == in->next;
-        float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
-        Vector2 d = dial_dir((float)in->prayer_minutes[i]);
-        Column(
-            ui_id(id, "label", i),
-            .layout = {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
-            .floating = {
-                .attachTo = CC_ATTACH_TO_PARENT,
-                .offset =
-                    {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
-                .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
-            }
-        ) {
-          ui_text(
-              t,
-              labels[i],
-              (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
-          );
-          ui_text(t, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
-          ui_text(t, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
+    Column(
+        ui_id(id, "window", -1),
+        .layout = {.sizing = {Fixed(size), Fixed(size)}},
+        .cornerRadius = RadiusAll(size / 2),
+        .custom = shadow
+    ) {
+      Draw(id, paint_dial, &frame, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
+        for (int i = 0; i < PRAYERS; i++) {
+          if (in->prayer_minutes[i] < 0) {
+            continue;
+          }
+          bool next = i == in->next;
+          float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
+          Vector2 d = dial_dir((float)in->prayer_minutes[i]);
+          Column(
+              ui_id(id, "label", i),
+              .layout =
+                  {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
+              .floating = {
+                  .attachTo = CC_ATTACH_TO_PARENT,
+                  .offset =
+                      {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
+                  .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
+              }
+          ) {
+            ui_text(
+                t,
+                labels[i],
+                (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
+            );
+            ui_text(t, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
+            ui_text(t, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
+          }
         }
       }
     }
