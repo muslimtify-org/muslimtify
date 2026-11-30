@@ -9,14 +9,16 @@ enum { CHIP_H = 26 };
 bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
   bool filled = kind == CHIP_FILLED;
   CC_Color fill = filled ? t->c.secondary : theme_alpha(t->c.surface, 0);
+  uint16_t h = theme_font_size(t, CHIP_H);
+  // At least as wide as it is tall, so a one-glyph chip such as "+" is a circle, not an oval.
   Button(
       id,
       .layout =
-          {.sizing = {Fit(), Fixed(theme_font_size(t, CHIP_H))},
+          {.sizing = {CLAY_SIZING_FIT(h), Fixed(h)},
            .padding = PadSymmetric(10, 0),
-           .childAlignment = {.y = AlignYCenter()}},
+           .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}},
       .backgroundColor = fill,
-      .cornerRadius = RadiusAll(theme_font_size(t, CHIP_H) / 2),
+      .cornerRadius = RadiusAll(h / 2),
       .border = {.color = t->c.border, .width = BorderAll(filled ? 0 : 1)}
   ) {
     Text(
