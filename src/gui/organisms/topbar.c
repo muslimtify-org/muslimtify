@@ -35,7 +35,7 @@ TopbarEvent ui_topbar(const Theme *t, int active) {
           {.sizing = {Grow(), Fixed(TOPBAR_H)},
            .padding = PadSymmetric(SPACE_8, 0),
            .childAlignment = {.y = AlignYCenter()}},
-      .backgroundColor = t->c.surface,
+      .backgroundColor = theme_glass(t->c.surface),
       .border = {.color = t->c.border, .width = BorderOnly(.bottom = 1)}) {
     Row("topbar.brand",
         .layout = {

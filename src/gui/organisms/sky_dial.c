@@ -2,16 +2,23 @@
 #include "astro/astro.h"
 #include "atoms/atoms.h"
 #include "organisms/sky_dial_shader.h"
+#include "tokens/palette.h"
 #include <ccompose.h>
 #include <math.h>
 #include <raylib.h>
 #include <rlgl.h>
 
 enum { SAMPLES = 96, SAMPLE_STEP = 900, PRAYERS = 5 };
-static const float RING_W = 8.0f;
 static const float RING_FRAC = 0.40f;
 // Labels sit LABEL_OUT outside the dial's edge at every size, as they do at the design size of 470.
 static const float LABEL_OUT = 44.0f, LABEL_W = 140.0f, LABEL_H = 32.0f;
+// Sun altitudes, in degrees, where the day sky starts to fade in and where it is full day. The sky
+// counts as dark for text below DARK_BELOW.
+static const float DAY_FROM = -12.0f, DAY_FULL = 6.0f, DARK_BELOW = 0.45f;
+// Where the galaxy sits, as fractions of the window, when no dial is on screen.
+static const float GALAXY_X = 0.27f, GALAXY_Y = 0.6f, GALAXY_R = 0.3f;
+// The galaxy spans a little beyond the time ring.
+static const float GALAXY_OVER_RING = 1.15f;
 
 // Space the labels need around the dial square, per side, at the theme's text scale.
 static float margin_x(const Theme *t) {
@@ -30,59 +37,47 @@ float sky_dial_fit(const Theme *t, float w, float h) {
 
 typedef enum {
   U_SIZE,
+  U_MOUSE,
   U_TIME,
   U_NOW,
+  U_DAY,
   U_SUN_ALT,
   U_PRAYER_AT,
   U_NEXT,
-  U_RING_R,
-  U_RING_W,
-  C_SURFACE,
+  U_RING,
+  U_GALAXY,
+  C_SPACE,
   C_BORDER,
   C_PRIMARY,
   C_ON_SURFACE,
   C_ERROR,
-  C_FRAME,
-  C_FRAME_SHADE,
-  C_GASKET,
-  C_BOLT,
+  C_DAY_TOP,
+  C_DAY_BOTTOM,
+  C_DAWN,
+  C_DUSK,
   U_COUNT
 } Uniform;
 
 static const char *const UNIFORM_NAMES[U_COUNT] = {
-    "u_size",
-    "u_time",
-    "u_now",
-    "u_sun_alt",
-    "u_prayer_at",
-    "u_next",
-    "u_ring_r",
-    "u_ring_w",
-    "c_surface",
-    "c_border",
-    "c_primary",
-    "c_on_surface",
-    "c_error",
-    "c_frame",
-    "c_frame_shade",
-    "c_gasket",
-    "c_bolt",
+    "u_size",  "u_mouse",   "u_time",       "u_now",   "u_day",    "u_sun_alt", "u_prayer_at",
+    "u_next",  "u_ring",    "u_galaxy",     "c_space", "c_border", "c_primary", "c_on_surface",
+    "c_error", "c_day_top", "c_day_bottom", "c_dawn",  "c_dusk",
 };
 
 typedef struct {
   float sun_alt[SAMPLES];
   float prayer_at[PRAYERS];
   float now_min;
+  float day; // 0 night .. 1 day, always 0 in the dark theme
   int next;
-  const Palette *space;
-  const Palette *ui; // the active theme, for the window frame
-} DialFrame;
+  const char *dial_id; // interned id of the dial declared this frame, NULL when none
+} SkyFrame;
 
 static Shader shader;
 static Texture2D white;
 static int loc[U_COUNT];
 static bool ready;
-static DialFrame frame;
+static SkyFrame frame;
 
 bool sky_dial_init(void) {
   shader = LoadShaderFromMemory(NULL, SKY_DIAL_FS);
@@ -112,6 +107,26 @@ void sky_dial_shutdown(void) {
   ready = false;
 }
 
+static float smoothstepf(float a, float b, float x) {
+  float t = (x - a) / (b - a);
+  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  return t * t * (3 - 2 * t);
+}
+
+bool sky_begin_frame(const Theme *t, double lat, double lon, double utc_offset_hours, time_t now) {
+  time_t offset = (time_t)(utc_offset_hours * 3600.0);
+  time_t local = now + offset;
+  time_t day_start_utc = local - local % 86400 - offset;
+  for (size_t k = 0; k < SAMPLES; k++) {
+    frame.sun_alt[k] = (float)astro_sun_altitude(lat, lon, day_start_utc + (time_t)k * SAMPLE_STEP);
+  }
+  frame.now_min = (float)(local % 86400) / 60.0f;
+  float alt_now = (float)astro_sun_altitude(lat, lon, now);
+  frame.day = t->dark ? 0.0f : smoothstepf(DAY_FROM, DAY_FULL, alt_now);
+  frame.dial_id = NULL;
+  return frame.day < DARK_BELOW;
+}
+
 static void set_color(Uniform u, CC_Color c) {
   float v[4] = {c.r / 255.0f, c.g / 255.0f, c.b / 255.0f, c.a / 255.0f};
   SetShaderValue(shader, loc[u], v, SHADER_UNIFORM_VEC4);
@@ -121,31 +136,51 @@ static void set_float(Uniform u, float v) {
   SetShaderValue(shader, loc[u], &v, SHADER_UNIFORM_FLOAT);
 }
 
-static void paint_dial(CC_BoundingBox bb, void *user) {
-  const DialFrame *f = user;
+void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
+  (void)user;
   if (!ready) {
     return;
   }
-  float size = fminf(bb.width, bb.height);
+  float ring[4] = {0, 0, 0, 0};
+  float galaxy[3] = {
+      bb.width * GALAXY_X, bb.height * GALAXY_Y, fminf(bb.width, bb.height) * GALAXY_R
+  };
+  if (frame.dial_id != NULL) {
+    Clay_ElementData d = Clay_GetElementData(CC_SID(CC_StrIntern(frame.dial_id)));
+    if (d.found) {
+      float size = fminf(d.boundingBox.width, d.boundingBox.height);
+      ring[0] = d.boundingBox.x - bb.x + d.boundingBox.width / 2;
+      ring[1] = d.boundingBox.y - bb.y + d.boundingBox.height / 2;
+      ring[2] = RING_FRAC * size;
+      ring[3] = 1;
+      galaxy[0] = ring[0];
+      galaxy[1] = ring[1];
+      galaxy[2] = ring[2] * GALAXY_OVER_RING;
+    }
+  }
+  Vector2 mouse = GetMousePosition();
   float dims[2] = {bb.width, bb.height};
+  float pointer[2] = {mouse.x - bb.x, mouse.y - bb.y};
   BeginShaderMode(shader);
   SetShaderValue(shader, loc[U_SIZE], dims, SHADER_UNIFORM_VEC2);
+  SetShaderValue(shader, loc[U_MOUSE], pointer, SHADER_UNIFORM_VEC2);
   set_float(U_TIME, (float)GetTime());
-  set_float(U_NOW, f->now_min);
-  SetShaderValueV(shader, loc[U_SUN_ALT], f->sun_alt, SHADER_UNIFORM_FLOAT, SAMPLES);
-  SetShaderValueV(shader, loc[U_PRAYER_AT], f->prayer_at, SHADER_UNIFORM_FLOAT, PRAYERS);
-  SetShaderValue(shader, loc[U_NEXT], &f->next, SHADER_UNIFORM_INT);
-  set_float(U_RING_R, RING_FRAC * size);
-  set_float(U_RING_W, RING_W);
-  set_color(C_SURFACE, f->space->surface);
-  set_color(C_BORDER, f->space->border);
-  set_color(C_PRIMARY, f->space->primary);
-  set_color(C_ON_SURFACE, f->space->on_surface);
-  set_color(C_ERROR, f->space->error);
-  set_color(C_FRAME, f->ui->container);
-  set_color(C_FRAME_SHADE, f->ui->surface_alt);
-  set_color(C_GASKET, f->ui->border);
-  set_color(C_BOLT, f->ui->primary);
+  set_float(U_NOW, frame.now_min);
+  set_float(U_DAY, frame.day);
+  SetShaderValueV(shader, loc[U_SUN_ALT], frame.sun_alt, SHADER_UNIFORM_FLOAT, SAMPLES);
+  SetShaderValueV(shader, loc[U_PRAYER_AT], frame.prayer_at, SHADER_UNIFORM_FLOAT, PRAYERS);
+  SetShaderValue(shader, loc[U_NEXT], &frame.next, SHADER_UNIFORM_INT);
+  SetShaderValue(shader, loc[U_RING], ring, SHADER_UNIFORM_VEC4);
+  SetShaderValue(shader, loc[U_GALAXY], galaxy, SHADER_UNIFORM_VEC3);
+  set_color(C_SPACE, PALETTE_DARK.surface);
+  set_color(C_BORDER, PALETTE_DARK.border);
+  set_color(C_PRIMARY, PALETTE_DARK.primary);
+  set_color(C_ON_SURFACE, PALETTE_DARK.on_surface);
+  set_color(C_ERROR, PALETTE_DARK.error);
+  set_color(C_DAY_TOP, PALETTE_LIGHT.accent);
+  set_color(C_DAY_BOTTOM, PALETTE_LIGHT.secondary);
+  set_color(C_DAWN, PALETTE_LIGHT.primary);
+  set_color(C_DUSK, PALETTE_LIGHT.error);
   DrawTexturePro(
       white,
       (Rectangle){0, 0, 1, 1},
@@ -164,70 +199,48 @@ static Vector2 dial_dir(float minutes) {
   return (Vector2){cosf(a), sinf(a)};
 }
 
-static void dial_frame_update(const Theme *t, const SkyDialInput *in) {
-  time_t offset = (time_t)(in->utc_offset_hours * 3600.0);
-  time_t local = in->now + offset;
-  time_t day_start_utc = local - local % 86400 - offset;
-  for (size_t k = 0; k < SAMPLES; k++) {
-    frame.sun_alt[k] =
-        (float)astro_sun_altitude(in->lat, in->lon, day_start_utc + (time_t)k * SAMPLE_STEP);
-  }
-  frame.now_min = (float)(local % 86400) / 60.0f;
-  for (size_t i = 0; i < PRAYERS; i++) {
-    frame.prayer_at[i] = (float)in->prayer_minutes[i];
-  }
-  frame.next = in->next;
-  frame.space = t->space;
-  frame.ui = &t->c;
-}
-
 void ui_sky_dial(
     const Theme *t, const char *id, float size, const SkyDialInput *in, const char *const labels[5],
     const char *const times[5], const char *const rules[5]
 ) {
-  dial_frame_update(t, in);
+  for (size_t i = 0; i < PRAYERS; i++) {
+    frame.prayer_at[i] = (float)in->prayer_minutes[i];
+  }
+  frame.next = in->next;
+  frame.dial_id = CC_StrIntern(id).chars;
+  Theme sky = theme_on_sky(t);
   float k = t->text_scale;
   float label_w = LABEL_W * k, label_h = LABEL_H * k;
   float label_r = size / 2 + LABEL_OUT * k;
   uint16_t mx = (uint16_t)margin_x(t), my = (uint16_t)margin_y(t);
-  // The porthole casts a soft shadow so it sits in the page instead of on it. The Draw element's
-  // own .custom slot holds the paint callback, so the shadow goes on a wrapper of the same size.
-  CC_CustomElementConfig shadow =
-      Shadow(.offset = {0, 6}, .blur = 22, .color = theme_alpha(t->space->surface, 0.35f));
+  // The ring, the meteor and the galaxy behind them are painted by the window's sky backdrop,
+  // centred on this box. The box only reserves the space and carries the labels.
   Column(ui_id(id, "frame", -1), .layout = {.padding = {mx, mx, my, my}}) {
-    Column(
-        ui_id(id, "window", -1),
-        .layout = {.sizing = {Fixed(size), Fixed(size)}},
-        .cornerRadius = RadiusAll(size / 2),
-        .custom = shadow
-    ) {
-      Draw(id, paint_dial, &frame, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
-        for (int i = 0; i < PRAYERS; i++) {
-          if (in->prayer_minutes[i] < 0) {
-            continue;
-          }
-          bool next = i == in->next;
-          float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
-          Vector2 d = dial_dir((float)in->prayer_minutes[i]);
-          Column(
-              ui_id(id, "label", i),
-              .layout =
-                  {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
-              .floating = {
-                  .attachTo = CC_ATTACH_TO_PARENT,
-                  .offset =
-                      {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
-                  .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
-              }
-          ) {
-            ui_text(
-                t,
-                labels[i],
-                (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
-            );
-            ui_text(t, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
-            ui_text(t, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
-          }
+    Column(id, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
+      for (int i = 0; i < PRAYERS; i++) {
+        if (in->prayer_minutes[i] < 0) {
+          continue;
+        }
+        bool next = i == in->next;
+        float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
+        Vector2 d = dial_dir((float)in->prayer_minutes[i]);
+        Column(
+            ui_id(id, "label", i),
+            .layout = {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
+            .floating = {
+                .attachTo = CC_ATTACH_TO_PARENT,
+                .offset =
+                    {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
+                .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
+            }
+        ) {
+          ui_text(
+              &sky,
+              labels[i],
+              (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
+          );
+          ui_text(&sky, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
+          ui_text(&sky, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
         }
       }
     }

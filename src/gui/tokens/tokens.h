@@ -36,6 +36,9 @@ typedef enum {
   FONT_ROLE_COUNT
 } FontRole;
 
+// Opacity of glass panels over the sky backdrop.
+#define GLASS_ALPHA 0.82f
+
 // Window.
 enum { WINDOW_W = 1280, WINDOW_H = 860, TARGET_FPS = 30 };
 

@@ -124,7 +124,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
                 {.sizing = {Grow(), Fit()},
                  .padding = PadSymmetric(SPACE_4, SPACE_2),
                  .childAlignment = {.y = AlignYCenter()}},
-            .backgroundColor = today ? t->c.secondary : t->c.surface,
+            .backgroundColor = theme_glass(today ? t->c.secondary : t->c.surface),
             .cornerRadius = RadiusAll(RADIUS_SM),
             .border = {.color = t->c.border, .width = BorderAll(today ? 0 : 1)}) {
           table_cell(

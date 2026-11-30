@@ -116,9 +116,15 @@ int main(int argc, char **argv) {
       app_toast(&s, MUSLIMTIFY_ERR_CONFIG_SAVE, NULL);
     }
 
+    theme.sky_dark = sky_begin_frame(
+        &theme, s.location.latitude, s.location.longitude, s.location.utc_offset, time(NULL)
+    );
+    // The page follows the sky: in the light theme it turns dark with the night sky after Isha
+    // and light again with the dawn, so text on the backdrop always has contrast.
+    Theme page = theme_on_sky(&theme);
     CC_Begin();
-    Column("Root", .layout = {.sizing = {Grow(), Grow()}}, .backgroundColor = theme.c.surface) {
-      TopbarEvent top = ui_topbar(&theme, s.screen);
+    Draw("Root", sky_paint_backdrop, NULL, .layout = {.sizing = {Grow(), Grow()}}) {
+      TopbarEvent top = ui_topbar(&page, s.screen);
       if (top.tab >= 0) {
         app_set_screen(&s, (Screen)top.tab);
       }
@@ -130,20 +136,20 @@ int main(int argc, char **argv) {
       }
       switch (s.screen) {
       case SCREEN_TODAY:
-        screen_today(&s, &theme);
+        screen_today(&s, &page);
         break;
       case SCREEN_WEEK:
-        screen_week(&s, &theme);
+        screen_week(&s, &page);
         break;
       case SCREEN_PREFERENCES:
       case SCREEN_COUNT:
-        screen_preferences(&s, &theme);
+        screen_preferences(&s, &page);
         break;
       }
       if (s.busy != BUSY_NONE) {
-        ui_toast(&theme, "Working...", false);
+        ui_toast(&page, "Working...", false);
       } else if (s.toast[0] != '\0' && GetTime() < s.toast_until) {
-        ui_toast(&theme, s.toast, s.toast_error);
+        ui_toast(&page, s.toast, s.toast_error);
       }
     }
     CC_End();

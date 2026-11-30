@@ -45,7 +45,7 @@ OffsetsEvent ui_offsets_bar(const Theme *t, const MuslimtifyNotification *n);
 // The decoration every Preferences card shares, spread into a Column's options.
 #define UI_CARD(t)                                                                        \
   .layout = {.sizing = {Grow(), Fit()}, .padding = PadAll(SPACE_6), .childGap = SPACE_4}, \
-  .backgroundColor = (t)->c.surface, .cornerRadius = RadiusAll(RADIUS_XL),                \
+  .backgroundColor = theme_glass((t)->c.surface), .cornerRadius = RadiusAll(RADIUS_XL),   \
   .border = {.color = (t)->c.border, .width = BorderAll(1)}
 
 typedef enum {

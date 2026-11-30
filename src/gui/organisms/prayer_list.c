@@ -41,7 +41,7 @@ static void prayer_row(
           {.sizing = {Grow(), Fit()},
            .padding = PadSymmetric(SPACE_4, SPACE_3),
            .childGap = SPACE_2},
-      .backgroundColor = is_next ? t->c.secondary : t->c.surface,
+      .backgroundColor = theme_glass(is_next ? t->c.secondary : t->c.surface),
       .cornerRadius = RadiusAll(RADIUS_LG),
       .border = {.color = t->c.border, .width = BorderAll(is_next ? 0 : 1)}
   ) {

@@ -34,7 +34,7 @@ OffsetsEvent ui_offsets_bar(const Theme *t, const MuslimtifyNotification *n) {
   Column(
       "offsets",
       .layout = {.sizing = {Grow(), Fit()}, .padding = PadAll(SPACE_6), .childGap = SPACE_4},
-      .backgroundColor = t->c.surface,
+      .backgroundColor = theme_glass(t->c.surface),
       .cornerRadius = RadiusAll(RADIUS_XL),
       .border = {.color = t->c.border, .width = BorderAll(1)}
   ) {
