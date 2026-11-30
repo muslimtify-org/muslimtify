@@ -117,7 +117,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
         char id[32], name[16], date[16];
         char label[sizeof name + sizeof date];
         snprintf(id, sizeof id, "week.row%zu", r);
-        bool friday = ui_week_day_text(d, name, sizeof name, date, sizeof date);
+        ui_week_day_text(d, name, sizeof name, date, sizeof date);
         snprintf(label, sizeof label, "%s %s", name, date);
         Row(id,
             .layout =
@@ -127,13 +127,13 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
             .backgroundColor = theme_glass(today ? t->c.secondary : t->c.surface),
             .cornerRadius = RadiusAll(RADIUS_SM),
             .border = {.color = t->c.border, .width = BorderAll(today ? 0 : 1)}) {
-          // Jumu'ah sits on its own line under the date, so the day column fits at any text size.
-          Column(ui_id(id, "day", -1), .layout = {.sizing = {GrowMinMax(TABLE_DAY_W, 0), Fit()}}) {
-            ui_text(t, label, (TextProps){.role = TEXT_BODY_STRONG, .color = ink});
-            if (friday) {
-              ui_text(t, "Jumu'ah", (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f});
-            }
-          }
+          table_cell(
+              t,
+              ui_id(id, "day", -1),
+              TABLE_DAY_W,
+              label,
+              (TextProps){.role = TEXT_BODY_STRONG, .color = ink}
+          );
           for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
             char tm[MUSLIMTIFY_TIME_STR_SIZE];
             muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
