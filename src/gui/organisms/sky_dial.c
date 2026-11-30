@@ -15,6 +15,8 @@ static const float LABEL_OUT = 44.0f, LABEL_W = 140.0f, LABEL_H = 32.0f;
 // Sun altitudes, in degrees, where the day sky starts to fade in and where it is full day. The sky
 // counts as dark for text below DARK_BELOW.
 static const float DAY_FROM = -12.0f, DAY_FULL = 6.0f, DARK_BELOW = 0.45f;
+// The light theme's sky never gets darker than this, so it stays a light theme at night.
+static const float LIGHT_NIGHT_FLOOR = 0.8f;
 // Where the galaxy sits, as fractions of the window, when no dial is on screen.
 static const float GALAXY_X = 0.27f, GALAXY_Y = 0.6f, GALAXY_R = 0.3f;
 // The galaxy spans a little beyond the time ring.
@@ -122,7 +124,7 @@ bool sky_begin_frame(const Theme *t, double lat, double lon, double utc_offset_h
   }
   frame.now_min = (float)(local % 86400) / 60.0f;
   float alt_now = (float)astro_sun_altitude(lat, lon, now);
-  frame.day = t->dark ? 0.0f : smoothstepf(DAY_FROM, DAY_FULL, alt_now);
+  frame.day = t->dark ? 0.0f : fmaxf(LIGHT_NIGHT_FLOOR, smoothstepf(DAY_FROM, DAY_FULL, alt_now));
   frame.dial_id = NULL;
   return frame.day < DARK_BELOW;
 }
@@ -137,8 +139,8 @@ static void set_float(Uniform u, float v) {
 }
 
 void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
-  (void)user;
-  if (!ready) {
+  const bool *show = user;
+  if (!ready || (show != NULL && !*show)) {
     return;
   }
   float ring[4] = {0, 0, 0, 0};

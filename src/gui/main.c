@@ -119,11 +119,19 @@ int main(int argc, char **argv) {
     theme.sky_dark = sky_begin_frame(
         &theme, s.location.latitude, s.location.longitude, s.location.utc_offset, time(NULL)
     );
-    // The page follows the sky: in the light theme it turns dark with the night sky after Isha
-    // and light again with the dawn, so text on the backdrop always has contrast.
+    // Text on the backdrop takes the sky's palette. The light theme's sky never gets darker than
+    // dusk, so in practice this is the chosen theme's palette.
     Theme page = theme_on_sky(&theme);
+    // The sky backdrop belongs to Today; the other screens sit on the theme's plain surface.
+    bool backdrop = s.screen == SCREEN_TODAY;
     CC_Begin();
-    Draw("Root", sky_paint_backdrop, NULL, .layout = {.sizing = {Grow(), Grow()}}) {
+    Draw(
+        "Root",
+        sky_paint_backdrop,
+        &backdrop,
+        .layout = {.sizing = {Grow(), Grow()}},
+        .backgroundColor = page.c.surface
+    ) {
       TopbarEvent top = ui_topbar(&page, s.screen);
       if (top.tab >= 0) {
         app_set_screen(&s, (Screen)top.tab);

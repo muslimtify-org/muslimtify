@@ -21,7 +21,8 @@ void sky_dial_shutdown(void);
 // the sky is dark, which is what Theme.sky_dark should be for this frame. Call before CC_Begin.
 bool sky_begin_frame(const Theme *t, double lat, double lon, double utc_offset_hours, time_t now);
 // Draw callback for the root element: the sky, the stars, the galaxy and, when ui_sky_dial ran this
-// frame, the time ring and the meteor centred on the dial.
+// frame, the time ring and the meteor centred on the dial. user may point to a bool: when it is
+// false nothing is painted and the element's own background shows.
 void sky_paint_backdrop(CC_BoundingBox bb, void *user);
 // The largest size whose dial and labels fit in a w x h box.
 float sky_dial_fit(const Theme *t, float w, float h);
