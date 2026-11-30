@@ -23,8 +23,8 @@ PrayerListEvent ui_prayer_list(
     const Theme *t, const MuslimtifyDay *day, const MuslimtifyNext *next, int time_format
 );
 
-// The weekday name ("Mon"), the date ("12 Jun") and whether the day is a Friday.
-bool ui_week_day_text(
+// The weekday name ("Mon") and the date ("12 Jun").
+void ui_week_day_text(
     const MuslimtifyDay *day, char *name, size_t name_cap, char *date, size_t date_cap
 );
 

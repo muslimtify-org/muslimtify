@@ -5,7 +5,7 @@
 #include <stdio.h>
 #include <time.h>
 
-bool ui_week_day_text(
+void ui_week_day_text(
     const MuslimtifyDay *day, char *name, size_t name_cap, char *date, size_t date_cap
 ) {
   struct tm d = {.tm_year = day->year - 1900, .tm_mon = day->month - 1, .tm_mday = day->day};
@@ -14,7 +14,6 @@ bool ui_week_day_text(
   mktime(&d);
   strftime(name, name_cap, "%a", &d);
   strftime(date, date_cap, "%d %b", &d);
-  return d.tm_wday == 5;
 }
 
 static int minutes_of(const MuslimtifyTime *t) {
@@ -26,7 +25,7 @@ void ui_week_column(
     int time_format
 ) {
   char name[16], date[16];
-  bool friday = ui_week_day_text(day, name, sizeof name, date, sizeof date);
+  ui_week_day_text(day, name, sizeof name, date, sizeof date);
   CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
   Column(
       id,
@@ -40,11 +39,6 @@ void ui_week_column(
   ) {
     ui_text(t, name, (TextProps){.role = TEXT_HEADING, .color = ink});
     ui_text(t, date, (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f});
-    Row(ui_id(id, "jumuah", -1), .layout = {.sizing = {Grow(), Fixed(theme_font_size(t, 26))}}) {
-      if (friday) {
-        ui_chip(t, ui_id(id, "chip", -1), "Jumu'ah", today ? CHIP_OUTLINE : CHIP_FILLED);
-      }
-    }
     for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
       const MuslimtifyTime *pt = &day->prayers[i].time;
       char time_str[MUSLIMTIFY_TIME_STR_SIZE];
