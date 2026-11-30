@@ -24,7 +24,7 @@ const Palette PALETTE_DARK = {
 const Palette PALETTE_LIGHT = {
     .primary = Color(233, 200, 119, 255),
     .on_primary = Color(18, 28, 42, 255),
-    .secondary = Color(250, 245, 231, 255),
+    .secondary = Color(237, 214, 154, 255),
     .on_secondary = Color(18, 28, 42, 255),
     .surface = Color(245, 243, 237, 255),
     .on_surface = Color(18, 28, 42, 255),
@@ -37,7 +37,7 @@ const Palette PALETTE_LIGHT = {
     .accent = Color(217, 228, 220, 255),
     .on_accent = Color(18, 28, 42, 255),
     .disabled = Color(169, 185, 175, 255),
-    .border = Color(221, 227, 222, 255),
+    .border = Color(180, 190, 183, 255),
     .error = Color(224, 139, 125, 255),
     .on_error = Color(18, 28, 42, 255),
 };
