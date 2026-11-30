@@ -28,7 +28,7 @@ int ui_segmented(
         Text(
             options[i],
             .fontId = font_id(on ? FONT_BODY_SEMIBOLD : FONT_BODY_MEDIUM),
-            .fontSize = TYPE_LABEL,
+            .fontSize = theme_font_size(t, TYPE_LABEL),
             .textColor = on ? t->c.on_primary : theme_alpha(t->c.on_surface, 0.8f)
         );
       }

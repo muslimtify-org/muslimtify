@@ -18,7 +18,7 @@ int ui_text_field(
       .selectionColor = t->c.secondary,
       .cornerRadius = RADIUS_SM,
       .fontId = font_id(FONT_BODY),
-      .fontSize = TYPE_BODY,
+      .fontSize = theme_font_size(t, TYPE_BODY),
       .placeholder = placeholder
   );
 }

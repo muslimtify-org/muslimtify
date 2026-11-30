@@ -49,11 +49,11 @@ static void countdown_text(const AppState *s, char *out, size_t cap) {
 }
 
 // The two columns grow evenly until the list reaches LIST_MAX, so the left one gets the rest.
-static float dial_size(void) {
+static float dial_size(const Theme *t) {
   float row = (float)GetScreenWidth() - 3 * SPACE_12;
   float list = row / 2 < LIST_MIN ? LIST_MIN : row / 2 > LIST_MAX ? LIST_MAX : row / 2;
   float h = (float)GetScreenHeight() - TOPBAR_H - 2 * SPACE_12 - HEADER_H;
-  float size = sky_dial_fit(row - list, h);
+  float size = sky_dial_fit(t, row - list, h);
   size = size > DIAL_MAX ? DIAL_MAX : size;
   return size < DIAL_MIN ? DIAL_MIN : size;
 }
@@ -85,7 +85,7 @@ static void today_dial(const AppState *s, const Theme *t) {
     times[i] = time_buf[i];
     names[i] = muslimtify_prayer_name((MuslimtifyPrayerType)i);
   }
-  ui_sky_dial(t, "today.dial", dial_size(), &in, names, times, rules);
+  ui_sky_dial(t, "today.dial", dial_size(t), &in, names, times, rules);
 }
 
 // Returns the day offset change: -1, +1, or 0. Sets *reset when Today is clicked.

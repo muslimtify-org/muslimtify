@@ -42,7 +42,7 @@ int ui_dropdown(
       Text(
           has_sel ? items[selected] : label,
           .fontId = font_id(FONT_BODY),
-          .fontSize = TYPE_BODY,
+          .fontSize = theme_font_size(t, TYPE_BODY),
           .textColor = has_sel ? t->c.on_surface : theme_alpha(t->c.on_surface, 0.45f)
       );
     }
@@ -96,7 +96,7 @@ int ui_dropdown(
         Text(
             items[i],
             .fontId = font_id(FONT_BODY),
-            .fontSize = TYPE_BODY,
+            .fontSize = theme_font_size(t, TYPE_BODY),
             .textColor = i == selected ? t->c.on_secondary : t->c.on_container
         );
       }

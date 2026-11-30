@@ -18,7 +18,7 @@ void ui_toast(const Theme *t, const char *message, bool error) {
     Text(
         message,
         .fontId = font_id(FONT_BODY_MEDIUM),
-        .fontSize = TYPE_LABEL,
+        .fontSize = theme_font_size(t, TYPE_LABEL),
         .textColor = t->c.on_container_alt
     );
   }

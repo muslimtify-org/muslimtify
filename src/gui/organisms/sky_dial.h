@@ -17,7 +17,7 @@ bool sky_dial_init(void);
 bool sky_dial_ok(void);
 void sky_dial_shutdown(void);
 // The largest size whose dial and labels fit in a w x h box.
-float sky_dial_fit(float w, float h);
+float sky_dial_fit(const Theme *t, float w, float h);
 // Declares a Draw element, padded for its labels, of size x size and the label overlays.
 void ui_sky_dial(
     const Theme *t, const char *id, float size, const SkyDialInput *in, const char *const labels[5],

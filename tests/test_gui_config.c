@@ -3,6 +3,7 @@
 
 #include "core/gui_config.h"
 #include "platform.h"
+#include <math.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -88,7 +89,8 @@ static void test_round_trip(void) {
   cfg.prefer_dark = true;
   check_bool("save true returns 0", gui_config_save(&cfg) == 0);
   char *compact = slurp_compact(gui_config_get_path());
-  check_bool("file content true", compact && strcmp(compact, "{\"prefer_dark\":true}") == 0);
+  check_bool("file content true",
+             compact && strcmp(compact, "{\"prefer_dark\":true,\"text_scale\":1.0}") == 0);
 
   GuiConfig loaded = gui_config_default();
   check_bool("load true returns 0", gui_config_load(&loaded) == 0);
@@ -97,7 +99,8 @@ static void test_round_trip(void) {
   cfg.prefer_dark = false;
   check_bool("save false returns 0", gui_config_save(&cfg) == 0);
   compact = slurp_compact(gui_config_get_path());
-  check_bool("file content false", compact && strcmp(compact, "{\"prefer_dark\":false}") == 0);
+  check_bool("file content false",
+             compact && strcmp(compact, "{\"prefer_dark\":false,\"text_scale\":1.0}") == 0);
   loaded.prefer_dark = true;
   check_bool("load false returns 0", gui_config_load(&loaded) == 0);
   check_bool("load false value", loaded.prefer_dark == false);
@@ -118,6 +121,38 @@ static void test_missing_or_bad_key(void) {
   write_raw("{\"prefer_dark\": 1}\n");
   check_bool("number value returns 0", gui_config_load(&cfg) == 0);
   check_bool("number value default", cfg.prefer_dark == false);
+}
+
+static void test_text_scale(void) {
+  printf("  text scale...\n");
+  GuiConfig cfg = gui_config_default();
+  check_bool("default scale is 1", cfg.text_scale == 1.0f);
+
+  cfg.text_scale = 1.3f;
+  check_bool("save scale returns 0", gui_config_save(&cfg) == 0);
+  GuiConfig loaded = gui_config_default();
+  check_bool("load scale returns 0", gui_config_load(&loaded) == 0);
+  check_bool("scale round trips", fabsf(loaded.text_scale - 1.3f) < 0.001f);
+
+  write_raw("{\"text_scale\": 2.5}\n");
+  loaded = gui_config_default();
+  gui_config_load(&loaded);
+  check_bool("too large keeps default", loaded.text_scale == 1.0f);
+
+  write_raw("{\"text_scale\": 0.5}\n");
+  loaded = gui_config_default();
+  gui_config_load(&loaded);
+  check_bool("too small keeps default", loaded.text_scale == 1.0f);
+
+  write_raw("{\"text_scale\": \"big\"}\n");
+  loaded = gui_config_default();
+  gui_config_load(&loaded);
+  check_bool("string keeps default", loaded.text_scale == 1.0f);
+
+  write_raw("{\"prefer_dark\": true}\n");
+  loaded = gui_config_default();
+  gui_config_load(&loaded);
+  check_bool("missing scale keeps default", loaded.text_scale == 1.0f);
 }
 
 static void test_malformed(void) {
@@ -148,6 +183,7 @@ int main(void) {
   test_missing_file();
   test_round_trip();
   test_missing_or_bad_key();
+  test_text_scale();
   test_malformed();
 
   teardown();

@@ -21,7 +21,7 @@ int ui_field(
         Text(
             suffix,
             .fontId = font_id(FONT_BODY),
-            .fontSize = TYPE_LABEL,
+            .fontSize = theme_font_size(t, TYPE_LABEL),
             .textColor = theme_alpha(t->c.on_surface, 0.55f)
         );
       }

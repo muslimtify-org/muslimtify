@@ -12,17 +12,17 @@ bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
   Button(
       id,
       .layout =
-          {.sizing = {Fit(), Fixed(CHIP_H)},
+          {.sizing = {Fit(), Fixed(theme_font_size(t, CHIP_H))},
            .padding = PadSymmetric(10, 0),
            .childAlignment = {.y = AlignYCenter()}},
       .backgroundColor = fill,
-      .cornerRadius = RadiusAll(CHIP_H / 2),
+      .cornerRadius = RadiusAll(theme_font_size(t, CHIP_H) / 2),
       .border = {.color = t->c.border, .width = BorderAll(filled ? 0 : 1)}
   ) {
     Text(
         label,
         .fontId = font_id(FONT_BODY_MEDIUM),
-        .fontSize = TYPE_MICRO,
+        .fontSize = theme_font_size(t, TYPE_MICRO),
         .textColor = filled ? t->c.on_secondary : t->c.on_surface
     );
   }

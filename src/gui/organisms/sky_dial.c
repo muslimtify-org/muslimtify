@@ -13,12 +13,18 @@ static const float RING_FRAC = 0.40f;
 // Labels sit LABEL_OUT outside the dial's edge at every size, as they do at the design size of 470.
 static const float LABEL_OUT = 44.0f, LABEL_W = 140.0f, LABEL_H = 32.0f;
 
-// Space the labels need around the dial square, per side.
-static const float MARGIN_X = LABEL_OUT + LABEL_W / 2, MARGIN_Y = LABEL_OUT + LABEL_H;
+// Space the labels need around the dial square, per side, at the theme's text scale.
+static float margin_x(const Theme *t) {
+  return (LABEL_OUT + LABEL_W / 2) * t->text_scale;
+}
 
-float sky_dial_fit(float w, float h) {
-  float by_w = w - 2 * MARGIN_X;
-  float by_h = h - 2 * MARGIN_Y;
+static float margin_y(const Theme *t) {
+  return (LABEL_OUT + LABEL_H) * t->text_scale;
+}
+
+float sky_dial_fit(const Theme *t, float w, float h) {
+  float by_w = w - 2 * margin_x(t);
+  float by_h = h - 2 * margin_y(t);
   return by_w < by_h ? by_w : by_h;
 }
 
@@ -51,6 +57,7 @@ static const char *const UNIFORM_NAMES[U_COUNT] = {
     "c_border",
     "c_primary",
     "c_on_surface",
+
 };
 
 typedef struct {
@@ -163,8 +170,10 @@ void ui_sky_dial(
     const char *const times[5], const char *const rules[5]
 ) {
   dial_frame_update(t, in);
-  float label_r = size / 2 + LABEL_OUT;
-  uint16_t mx = (uint16_t)MARGIN_X, my = (uint16_t)MARGIN_Y;
+  float k = t->text_scale;
+  float label_w = LABEL_W * k, label_h = LABEL_H * k;
+  float label_r = size / 2 + LABEL_OUT * k;
+  uint16_t mx = (uint16_t)margin_x(t), my = (uint16_t)margin_y(t);
   Column(ui_id(id, "frame", -1), .layout = {.padding = {mx, mx, my, my}}) {
     Draw(id, paint_dial, &frame, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
       for (int i = 0; i < PRAYERS; i++) {
@@ -176,11 +185,11 @@ void ui_sky_dial(
         Vector2 d = dial_dir((float)in->prayer_minutes[i]);
         Column(
             ui_id(id, "label", i),
-            .layout = {.sizing = {Fixed(LABEL_W), Fit()}, .childAlignment = {.x = AlignXCenter()}},
+            .layout = {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
             .floating = {
                 .attachTo = CC_ATTACH_TO_PARENT,
                 .offset =
-                    {size / 2 + d.x * label_r - LABEL_W / 2, size / 2 + d.y * label_r - LABEL_H},
+                    {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
                 .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
             }
         ) {

@@ -9,8 +9,12 @@
 // gui_config_load in gui_config.c.
 typedef struct {
   bool prefer_dark;
+  float text_scale; // GUI_TEXT_SCALE_MIN..GUI_TEXT_SCALE_MAX, 1 is the design size
   Muslimtify *mt;
 } GuiConfig;
+
+#define GUI_TEXT_SCALE_MIN 0.8f
+#define GUI_TEXT_SCALE_MAX 1.6f
 
 GuiConfig gui_config_default(void);
 

@@ -14,6 +14,7 @@
 GuiConfig gui_config_default(void) {
   GuiConfig cfg = {0};
   cfg.prefer_dark = false;
+  cfg.text_scale = 1.0f;
   return cfg;
 }
 
@@ -104,6 +105,15 @@ int gui_config_load(GuiConfig *cfg) {
       cfg->prefer_dark = false;
   }
 
+  char *scale_str = get_value(ctx, "text_scale", content);
+  if (scale_str) {
+    char *end = NULL;
+    double v = strtod(scale_str, &end);
+    if (end != scale_str && *end == '\0' && v >= GUI_TEXT_SCALE_MIN - 0.001 &&
+        v <= GUI_TEXT_SCALE_MAX + 0.001)
+      cfg->text_scale = (float)v;
+  }
+
   json_end(ctx);
   free(content);
   return 0;
@@ -111,7 +121,8 @@ int gui_config_load(GuiConfig *cfg) {
 
 static int write_gui_json(FILE *f, const GuiConfig *cfg) {
   fprintf(f, "{\n");
-  fprintf(f, "  \"prefer_dark\": %s\n", cfg->prefer_dark ? "true" : "false");
+  fprintf(f, "  \"prefer_dark\": %s,\n", cfg->prefer_dark ? "true" : "false");
+  fprintf(f, "  \"text_scale\": %.1f\n", cfg->text_scale);
   fprintf(f, "}\n");
   return ferror(f) ? -1 : 0;
 }

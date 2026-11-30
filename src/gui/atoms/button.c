@@ -47,7 +47,7 @@ bool ui_button(const Theme *t, const char *id, const char *label, ButtonProps p)
     Text(
         label,
         .fontId = font_id(FONT_BODY_SEMIBOLD),
-        .fontSize = (uint16_t)(p.small ? TYPE_LABEL : TYPE_BODY),
+        .fontSize = theme_font_size(t, p.small ? TYPE_LABEL : TYPE_BODY),
         .textColor = text
     );
   }

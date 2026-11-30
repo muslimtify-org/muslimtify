@@ -41,7 +41,7 @@ void ui_text(const Theme *t, const char *s, TextProps p) {
   Text(
       s,
       .fontId = font_id(spec[p.role].font),
-      .fontSize = (uint16_t)spec[p.role].size,
+      .fontSize = theme_font_size(t, spec[p.role].size),
       .textColor = c
   );
 }

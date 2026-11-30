@@ -12,10 +12,38 @@
 #include <muslimtify.h>
 #include <raylib.h>
 #include <stdio.h>
+#include <stdlib.h>
 #include <string.h>
 #include <time.h>
 
 enum { SCREENSHOT_FRAMES = 5 };
+static const float TEXT_SCALE_STEP = 0.1f;
+
+// Ctrl+= and Ctrl+- step the text size, Ctrl+0 resets it. Returns true when it changed.
+static bool handle_text_zoom(GuiConfig *cfg) {
+  if (!IsKeyDown(KEY_LEFT_CONTROL) && !IsKeyDown(KEY_RIGHT_CONTROL)) {
+    return false;
+  }
+  float scale = cfg->text_scale;
+  if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) {
+    scale += TEXT_SCALE_STEP;
+  } else if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) {
+    scale -= TEXT_SCALE_STEP;
+  } else if (IsKeyPressed(KEY_ZERO) || IsKeyPressed(KEY_KP_0)) {
+    scale = 1.0f;
+  } else {
+    return false;
+  }
+  // Round to one decimal so repeated steps never drift off the 0.1 grid.
+  scale = (float)((int)(scale * 10.0f + 0.5f)) / 10.0f;
+  scale = scale < GUI_TEXT_SCALE_MIN ? GUI_TEXT_SCALE_MIN : scale;
+  scale = scale > GUI_TEXT_SCALE_MAX ? GUI_TEXT_SCALE_MAX : scale;
+  if (scale == cfg->text_scale) {
+    return false;
+  }
+  cfg->text_scale = scale;
+  return true;
+}
 
 static Screen parse_screen(const char *name) {
   if (strcmp(name, "week") == 0) {
@@ -31,6 +59,7 @@ int main(int argc, char **argv) {
   const char *shot = NULL;
   const char *screen = "today";
   const char *theme_flag = NULL;
+  const char *scale_flag = NULL;
   for (int i = 1; i < argc; i++) {
     if (strncmp(argv[i], "--screenshot=", 13) == 0) {
       shot = argv[i] + 13;
@@ -38,6 +67,8 @@ int main(int argc, char **argv) {
       screen = argv[i] + 9;
     } else if (strncmp(argv[i], "--theme=", 8) == 0) {
       theme_flag = argv[i] + 8;
+    } else if (strncmp(argv[i], "--text-scale=", 13) == 0) {
+      scale_flag = argv[i] + 13;
     }
   }
 
@@ -63,7 +94,13 @@ int main(int argc, char **argv) {
   if (theme_flag != NULL) {
     s.cfg.prefer_dark = strcmp(theme_flag, "dark") == 0;
   }
-  Theme theme = theme_make(s.cfg.prefer_dark);
+  if (scale_flag != NULL) {
+    float v = (float)atof(scale_flag);
+    if (v >= GUI_TEXT_SCALE_MIN && v <= GUI_TEXT_SCALE_MAX) {
+      s.cfg.text_scale = v;
+    }
+  }
+  Theme theme = theme_make(s.cfg.prefer_dark, s.cfg.text_scale);
   CC_SetBackground(theme.c.surface);
 
   time_t minute = time(NULL) / 60;
@@ -74,6 +111,9 @@ int main(int argc, char **argv) {
     if (now_minute != minute) {
       minute = now_minute;
       app_refresh(&s);
+    }
+    if (handle_text_zoom(&s.cfg) && gui_config_save(&s.cfg) != 0) {
+      app_toast(&s, MUSLIMTIFY_ERR_CONFIG_SAVE, NULL);
     }
 
     CC_Begin();
@@ -109,8 +149,8 @@ int main(int argc, char **argv) {
     CC_End();
     app_run_busy(&s);
 
-    if (theme.dark != s.cfg.prefer_dark) {
-      theme = theme_make(s.cfg.prefer_dark);
+    if (theme.dark != s.cfg.prefer_dark || theme.text_scale != s.cfg.text_scale) {
+      theme = theme_make(s.cfg.prefer_dark, s.cfg.text_scale);
       CC_SetBackground(theme.c.surface);
     }
 
