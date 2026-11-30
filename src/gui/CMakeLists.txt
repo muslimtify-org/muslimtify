@@ -33,6 +33,9 @@ add_library(muslimtify_gui_lib OBJECT
     molecules/toast.c
     molecules/section_header.c
     organisms/sky_dial.c
+    organisms/topbar.c
+    organisms/prayer_list.c
+    screens/today.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
 # The GUI's own headers, for the binary and for anything that links this target.
@@ -87,3 +90,7 @@ install(DIRECTORY ${PROJECT_SOURCE_DIR}/assets/fonts/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/fonts
     FILES_MATCHING PATTERN "*.ttf"
     PATTERN "OFL.txt")
+
+# topbar.c looks the icon up under <prefix>/share/muslimtify.
+install(FILES ${PROJECT_SOURCE_DIR}/assets/muslimtify.png
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify)

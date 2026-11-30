@@ -1,5 +1,10 @@
+#include "app/app.h"
+#include "atoms/atoms.h"
 #include "core/gui_config.h"
+#include "molecules/molecules.h"
+#include "organisms/organisms.h"
 #include "organisms/sky_dial.h"
+#include "screens/screens.h"
 #include "theme/fonts.h"
 #include "theme/theme.h"
 #include "tokens/tokens.h"
@@ -11,6 +16,16 @@
 #include <time.h>
 
 enum { SCREENSHOT_FRAMES = 5 };
+
+static Screen parse_screen(const char *name) {
+  if (strcmp(name, "week") == 0) {
+    return SCREEN_WEEK;
+  }
+  if (strcmp(name, "preferences") == 0) {
+    return SCREEN_PREFERENCES;
+  }
+  return SCREEN_TODAY;
+}
 
 int main(int argc, char **argv) {
   const char *shot = NULL;
@@ -26,16 +41,8 @@ int main(int argc, char **argv) {
     }
   }
 
-  GuiConfig cfg;
-  gui_config_load(&cfg);
-  if (theme_flag != NULL) {
-    cfg.prefer_dark = strcmp(theme_flag, "dark") == 0;
-  }
-  Theme theme = theme_make(cfg.prefer_dark);
-
   CC_SetWindow(WINDOW_W, WINDOW_H, "Muslimtify");
   CC_SetWindowFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
-  CC_SetBackground(theme.c.surface);
   CC_Init();
   SetTargetFPS(TARGET_FPS);
   fonts_load();
@@ -44,66 +51,73 @@ int main(int argc, char **argv) {
     fprintf(stderr, "muslimtify-gui: the sky dial shader failed to compile\n");
   }
 
-  // vibekit: temporary wiring until the AppState drives the today screen.
-  static const char *const names[5] = {"Fajr", "Dhuhr", "Asr", "Maghrib", "Isha"};
-  static const char *const rules[5] = {
-      "Sun 20 deg below", "Sun past zenith", "Shadow ratio", "Sunset", "Sun 18 deg below"
-  };
-  char time_buf[5][8] = {{0}};
-  const char *times[5];
-  SkyDialInput dial = {.next = -1};
-  bool have_dial = false;
-  Muslimtify *mt = NULL;
-  if (muslimtify_open(&mt) == MUSLIMTIFY_OK) {
-    MuslimtifyLocation loc;
-    MuslimtifyDay day;
-    if (muslimtify_get_location(mt, &loc) == MUSLIMTIFY_OK && loc.is_set &&
-        muslimtify_today(mt, 0, &day) == MUSLIMTIFY_OK) {
-      have_dial = true;
-      dial.lat = loc.latitude;
-      dial.lon = loc.longitude;
-      dial.utc_offset_hours = loc.utc_offset;
-      dial.next = day.next;
-      for (int i = 0; i < 5; i++) {
-        const MuslimtifyTime *pt = &day.prayers[i].time;
-        dial.prayer_minutes[i] = pt->valid ? pt->hour * 60 + pt->minute : -1;
-        snprintf(time_buf[i], sizeof time_buf[i], "%02d:%02d", pt->hour, pt->minute);
-        times[i] = pt->valid ? time_buf[i] : "--:--";
-      }
-    }
-    muslimtify_close(mt);
+  static AppState s;
+  MuslimtifyError err = app_open(&s);
+  if (err != MUSLIMTIFY_OK) {
+    fprintf(stderr, "muslimtify-gui: %s\n", muslimtify_get_error(err));
+    sky_dial_shutdown();
+    CC_Shutdown();
+    return 1;
   }
+  s.screen = parse_screen(screen);
+  if (theme_flag != NULL) {
+    s.cfg.prefer_dark = strcmp(theme_flag, "dark") == 0;
+  }
+  Theme theme = theme_make(s.cfg.prefer_dark);
+  CC_SetBackground(theme.c.surface);
 
+  time_t minute = time(NULL) / 60;
   int frames = 0;
   int rc = 0;
   while (CC_Running()) {
+    time_t now_minute = time(NULL) / 60;
+    if (now_minute != minute) {
+      minute = now_minute;
+      app_refresh(&s);
+    }
+
     CC_Begin();
-    Column(
-        "Root",
-        .layout = {.sizing = {Grow(), Grow()}, .padding = {SPACE_8, SPACE_8, SPACE_8, SPACE_8}},
-        .backgroundColor = theme.c.surface
-    ) {
-      if (strcmp(screen, "today") == 0 && have_dial) {
-        dial.now = time(NULL);
-        Column(
-            "Today",
-            .layout = {
-                .sizing = {Grow(), Grow()},
-                .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}
-            }
-        ) {
-          ui_sky_dial(&theme, "today.dial", 460, &dial, names, times, rules);
+    Column("Root", .layout = {.sizing = {Grow(), Grow()}}, .backgroundColor = theme.c.surface) {
+      TopbarEvent top = ui_topbar(&theme, s.screen);
+      if (top.tab >= 0) {
+        s.screen = (Screen)top.tab;
+      }
+      if (top.toggle_theme) {
+        s.cfg.prefer_dark = !s.cfg.prefer_dark;
+        if (gui_config_save(&s.cfg) != 0) {
+          app_toast(&s, MUSLIMTIFY_ERR_CONFIG_SAVE, NULL);
         }
-      } else {
-        Text(
-            screen,
-            .fontId = font_id(FONT_DISPLAY),
-            .fontSize = TYPE_DISPLAY,
-            .textColor = theme.c.on_surface
-        );
+      }
+      switch (s.screen) {
+      case SCREEN_TODAY:
+        screen_today(&s, &theme);
+        break;
+      case SCREEN_WEEK:
+      case SCREEN_PREFERENCES:
+      case SCREEN_COUNT:
+        // vibekit: placeholder until the Week and Preferences screens land in their own tasks.
+        Column("placeholder", .layout = {.padding = PadAll(SPACE_12)}) {
+          ui_text(
+              &theme,
+              s.screen == SCREEN_WEEK ? "Week" : "Preferences",
+              (TextProps){.role = TEXT_DISPLAY}
+          );
+        }
+        break;
+      }
+      if (s.busy != BUSY_NONE) {
+        ui_toast(&theme, "Working...", false);
+      } else if (s.toast[0] != '\0' && GetTime() < s.toast_until) {
+        ui_toast(&theme, s.toast, s.toast_error);
       }
     }
     CC_End();
+    app_run_busy(&s);
+
+    if (theme.dark != s.cfg.prefer_dark) {
+      theme = theme_make(s.cfg.prefer_dark);
+      CC_SetBackground(theme.c.surface);
+    }
 
     if (shot != NULL && ++frames >= SCREENSHOT_FRAMES) {
       Image img = LoadImageFromScreen();
@@ -114,6 +128,8 @@ int main(int argc, char **argv) {
     }
   }
 
+  app_close(&s);
+  ui_topbar_shutdown();
   sky_dial_shutdown();
   CC_Shutdown();
   return rc;

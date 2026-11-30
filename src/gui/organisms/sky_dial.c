@@ -9,7 +9,18 @@
 
 enum { SAMPLES = 96, SAMPLE_STEP = 900, PRAYERS = 5 };
 static const float RING_W = 18.0f, MOON_R = 15.0f;
-static const float LABEL_GAP = 88.0f, LABEL_W = 120.0f, LABEL_H = 26.0f;
+static const float RING_FRAC = 0.40f;
+// Labels sit LABEL_OUT outside the dial's edge at every size, as they do at the design size of 470.
+static const float LABEL_OUT = 41.0f, LABEL_W = 120.0f, LABEL_H = 26.0f;
+
+// Space the labels need around the dial square, per side.
+static const float MARGIN_X = LABEL_OUT + LABEL_W / 2, MARGIN_Y = LABEL_OUT + LABEL_H;
+
+float sky_dial_fit(float w, float h) {
+  float by_w = w - 2 * MARGIN_X;
+  float by_h = h - 2 * MARGIN_Y;
+  return by_w < by_h ? by_w : by_h;
+}
 
 typedef enum {
   U_SIZE,
@@ -108,7 +119,7 @@ static void paint_dial(CC_BoundingBox bb, void *user) {
   SetShaderValueV(shader, loc[U_SUN_ALT], f->sun_alt, SHADER_UNIFORM_FLOAT, SAMPLES);
   SetShaderValueV(shader, loc[U_PRAYER_AT], f->prayer_at, SHADER_UNIFORM_FLOAT, PRAYERS);
   SetShaderValue(shader, loc[U_NEXT], &f->next, SHADER_UNIFORM_INT);
-  set_float(U_RING_R, 0.40f * size);
+  set_float(U_RING_R, RING_FRAC * size);
   set_float(U_RING_W, RING_W);
   set_float(U_EARTH_R, 0.13f * size);
   set_float(U_MOON_ORBIT, 0.25f * size);
@@ -161,31 +172,35 @@ void ui_sky_dial(
     const char *const times[5], const char *const rules[5]
 ) {
   dial_frame_update(t, in);
-  float ring_r = 0.40f * size;
-  Draw(id, paint_dial, &frame, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
-    for (int i = 0; i < PRAYERS; i++) {
-      if (in->prayer_minutes[i] < 0) {
-        continue;
-      }
-      bool next = i == in->next;
-      float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
-      Vector2 d = dial_dir((float)in->prayer_minutes[i]);
-      Column(
-          ui_id(id, "label", i),
-          .layout = {.sizing = {Fixed(LABEL_W), Fit()}, .childAlignment = {.x = AlignXCenter()}},
-          .floating = {
-              .attachTo = CC_ATTACH_TO_PARENT,
-              .offset =
-                  {size / 2 + d.x * (ring_r + LABEL_GAP) - LABEL_W / 2,
-                   size / 2 + d.y * (ring_r + LABEL_GAP) - LABEL_H},
-              .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
-          }
-      ) {
-        ui_text(
-            t, labels[i], (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
-        );
-        ui_text(t, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
-        ui_text(t, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
+  float label_r = size / 2 + LABEL_OUT;
+  uint16_t mx = (uint16_t)MARGIN_X, my = (uint16_t)MARGIN_Y;
+  Column(ui_id(id, "frame", -1), .layout = {.padding = {mx, mx, my, my}}) {
+    Draw(id, paint_dial, &frame, .layout = {.sizing = {Fixed(size), Fixed(size)}}) {
+      for (int i = 0; i < PRAYERS; i++) {
+        if (in->prayer_minutes[i] < 0) {
+          continue;
+        }
+        bool next = i == in->next;
+        float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
+        Vector2 d = dial_dir((float)in->prayer_minutes[i]);
+        Column(
+            ui_id(id, "label", i),
+            .layout = {.sizing = {Fixed(LABEL_W), Fit()}, .childAlignment = {.x = AlignXCenter()}},
+            .floating = {
+                .attachTo = CC_ATTACH_TO_PARENT,
+                .offset =
+                    {size / 2 + d.x * label_r - LABEL_W / 2, size / 2 + d.y * label_r - LABEL_H},
+                .pointerCaptureMode = CLAY_POINTER_CAPTURE_MODE_PASSTHROUGH
+            }
+        ) {
+          ui_text(
+              t,
+              labels[i],
+              (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
+          );
+          ui_text(t, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
+          ui_text(t, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
+        }
       }
     }
   }
