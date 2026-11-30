@@ -16,6 +16,7 @@ add_library(muslimtify_gui_lib OBJECT
     theme/theme.c
     theme/fonts.c
     core/gui_config.c
+    astro/astro.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
 # The GUI's own headers, for the binary and for anything that links this target.
