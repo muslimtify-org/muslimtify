@@ -325,6 +325,16 @@ if(BUILD_TESTING)
     add_test(NAME gui_astro COMMAND test_gui_astro)
     muslimtify_isolate_test(gui_astro)
 
+    add_executable(test_gui_actions tests/test_gui_actions.c
+        src/gui/app/actions.c src/gui/app/parse.c
+        src/gui/core/gui_config.c)
+    muslimtify_set_target_defaults(test_gui_actions)
+    target_include_directories(test_gui_actions PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/gui)
+    muslimtify_link_test(test_gui_actions)
+    add_test(NAME gui_actions COMMAND test_gui_actions)
+    muslimtify_isolate_test(gui_actions)
+
     add_executable(test_muslimtify_cycle tests/test_muslimtify_cycle.c)
     muslimtify_set_target_defaults(test_muslimtify_cycle)
     muslimtify_link_test(test_muslimtify_cycle)
