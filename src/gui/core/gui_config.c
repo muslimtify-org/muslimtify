@@ -15,6 +15,7 @@ GuiConfig gui_config_default(void) {
   GuiConfig cfg = {0};
   cfg.prefer_dark = false;
   cfg.text_scale = 1.0f;
+  cfg.show_prayer_list = true;
   return cfg;
 }
 
@@ -105,6 +106,14 @@ int gui_config_load(GuiConfig *cfg) {
       cfg->prefer_dark = false;
   }
 
+  char *list_str = get_value(ctx, "show_prayer_list", content);
+  if (list_str) {
+    if (strcmp(list_str, "true") == 0)
+      cfg->show_prayer_list = true;
+    else if (strcmp(list_str, "false") == 0)
+      cfg->show_prayer_list = false;
+  }
+
   char *scale_str = get_value(ctx, "text_scale", content);
   if (scale_str) {
     char *end = NULL;
@@ -122,7 +131,8 @@ int gui_config_load(GuiConfig *cfg) {
 static int write_gui_json(FILE *f, const GuiConfig *cfg) {
   fprintf(f, "{\n");
   fprintf(f, "  \"prefer_dark\": %s,\n", cfg->prefer_dark ? "true" : "false");
-  fprintf(f, "  \"text_scale\": %.1f\n", cfg->text_scale);
+  fprintf(f, "  \"text_scale\": %.1f,\n", cfg->text_scale);
+  fprintf(f, "  \"show_prayer_list\": %s\n", cfg->show_prayer_list ? "true" : "false");
   fprintf(f, "}\n");
   return ferror(f) ? -1 : 0;
 }

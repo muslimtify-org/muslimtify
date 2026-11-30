@@ -49,9 +49,13 @@ static void countdown_text(const AppState *s, char *out, size_t cap) {
 }
 
 // The two columns grow evenly until the list reaches LIST_MAX, so the left one gets the rest.
-static float dial_size(const Theme *t) {
-  float row = (float)GetScreenWidth() - 3 * SPACE_12;
-  float list = row / 2 < LIST_MIN ? LIST_MIN : row / 2 > LIST_MAX ? LIST_MAX : row / 2;
+// With the list hidden, the left column has the whole row.
+static float dial_size(const Theme *t, bool list_shown) {
+  float row = (float)GetScreenWidth() - (list_shown ? 3 : 2) * SPACE_12;
+  float list = !list_shown          ? 0
+               : row / 2 < LIST_MIN ? LIST_MIN
+               : row / 2 > LIST_MAX ? LIST_MAX
+                                    : row / 2;
   float h = (float)GetScreenHeight() - TOPBAR_H - 2 * SPACE_12 - HEADER_H;
   float size = sky_dial_fit(t, row - list, h);
   size = size > DIAL_MAX ? DIAL_MAX : size;
@@ -85,7 +89,7 @@ static void today_dial(const AppState *s, const Theme *t) {
     times[i] = time_buf[i];
     names[i] = muslimtify_prayer_name((MuslimtifyPrayerType)i);
   }
-  ui_sky_dial(t, "today.dial", dial_size(t), &in, names, times, rules);
+  ui_sky_dial(t, "today.dial", dial_size(t, s->cfg.show_prayer_list), &in, names, times, rules);
 }
 
 // Returns the day offset change: -1, +1, or 0. Sets *reset when Today is clicked.
@@ -142,6 +146,19 @@ static void today_header(AppState *s, const Theme *t) {
         ui_text(t, "NEXT PRAYER", (TextProps){.role = TEXT_EYEBROW});
       }
       delta = date_stepper(s, t, &reset);
+      // Collapse or expand the prayer list beside the dial.
+      bool shown = s->cfg.show_prayer_list;
+      if (ui_button(
+              t,
+              "today.list.toggle",
+              shown ? "\u00bb" : "\u00ab",
+              (ButtonProps){.kind = BUTTON_OUTLINE, .small = true}
+          )) {
+        s->cfg.show_prayer_list = !shown;
+        if (gui_config_save(&s->cfg) != 0) {
+          app_toast(s, MUSLIMTIFY_ERR_CONFIG_SAVE, NULL);
+        }
+      }
     }
     ui_text(t, countdown, (TextProps){.role = TEXT_DISPLAY});
     ui_text(t, line, (TextProps){.role = TEXT_BODY, .alpha = 0.7f});
@@ -170,17 +187,19 @@ void screen_today(AppState *s, const Theme *t) {
         }
       }
     }
-    PrayerListEvent ev = ui_prayer_list(t, &s->day, &s->next, s->time_format);
-    if (ev.test) {
-      app_queue(s, BUSY_TEST);
-    } else if (ev.test_adhan) {
-      app_queue(s, BUSY_TEST_ADHAN);
-    }
-    if (ev.edit) {
-      app_set_screen(s, SCREEN_PREFERENCES);
-    }
-    if (ev.stop_adhan) {
-      app_stop_adhan(s);
+    if (s->cfg.show_prayer_list) {
+      PrayerListEvent ev = ui_prayer_list(t, &s->day, &s->next, s->time_format);
+      if (ev.test) {
+        app_queue(s, BUSY_TEST);
+      } else if (ev.test_adhan) {
+        app_queue(s, BUSY_TEST_ADHAN);
+      }
+      if (ev.edit) {
+        app_set_screen(s, SCREEN_PREFERENCES);
+      }
+      if (ev.stop_adhan) {
+        app_stop_adhan(s);
+      }
     }
   }
 }

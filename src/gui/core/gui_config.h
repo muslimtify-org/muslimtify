@@ -9,7 +9,8 @@
 // gui_config_load in gui_config.c.
 typedef struct {
   bool prefer_dark;
-  float text_scale; // GUI_TEXT_SCALE_MIN..GUI_TEXT_SCALE_MAX, 1 is the design size
+  float text_scale;      // GUI_TEXT_SCALE_MIN..GUI_TEXT_SCALE_MAX, 1 is the design size
+  bool show_prayer_list; // Today shows the prayer list beside the dial
   Muslimtify *mt;
 } GuiConfig;
 

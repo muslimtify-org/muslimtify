@@ -89,8 +89,11 @@ static void test_round_trip(void) {
   cfg.prefer_dark = true;
   check_bool("save true returns 0", gui_config_save(&cfg) == 0);
   char *compact = slurp_compact(gui_config_get_path());
-  check_bool("file content true",
-             compact && strcmp(compact, "{\"prefer_dark\":true,\"text_scale\":1.0}") == 0);
+  check_bool(
+      "file content true",
+      compact &&
+          strcmp(compact, "{\"prefer_dark\":true,\"text_scale\":1.0,\"show_prayer_list\":true}") ==
+              0);
 
   GuiConfig loaded = gui_config_default();
   check_bool("load true returns 0", gui_config_load(&loaded) == 0);
@@ -99,8 +102,11 @@ static void test_round_trip(void) {
   cfg.prefer_dark = false;
   check_bool("save false returns 0", gui_config_save(&cfg) == 0);
   compact = slurp_compact(gui_config_get_path());
-  check_bool("file content false",
-             compact && strcmp(compact, "{\"prefer_dark\":false,\"text_scale\":1.0}") == 0);
+  check_bool(
+      "file content false",
+      compact &&
+          strcmp(compact, "{\"prefer_dark\":false,\"text_scale\":1.0,\"show_prayer_list\":true}") ==
+              0);
   loaded.prefer_dark = true;
   check_bool("load false returns 0", gui_config_load(&loaded) == 0);
   check_bool("load false value", loaded.prefer_dark == false);
@@ -155,6 +161,21 @@ static void test_text_scale(void) {
   check_bool("missing scale keeps default", loaded.text_scale == 1.0f);
 }
 
+static void test_prayer_list(void) {
+  printf("  prayer list...\n");
+  GuiConfig cfg = gui_config_default();
+  check_bool("list shown by default", cfg.show_prayer_list == true);
+  cfg.show_prayer_list = false;
+  check_bool("save hidden returns 0", gui_config_save(&cfg) == 0);
+  GuiConfig loaded = gui_config_default();
+  check_bool("load hidden returns 0", gui_config_load(&loaded) == 0);
+  check_bool("hidden round trips", loaded.show_prayer_list == false);
+  write_raw("{\"show_prayer_list\": 0}\n");
+  loaded = gui_config_default();
+  gui_config_load(&loaded);
+  check_bool("non-boolean keeps default", loaded.show_prayer_list == true);
+}
+
 static void test_malformed(void) {
   printf("  malformed...\n");
   GuiConfig cfg;
@@ -184,6 +205,7 @@ int main(void) {
   test_round_trip();
   test_missing_or_bad_key();
   test_text_scale();
+  test_prayer_list();
   test_malformed();
 
   teardown();
