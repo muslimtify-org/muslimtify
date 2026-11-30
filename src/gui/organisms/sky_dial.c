@@ -42,7 +42,10 @@ typedef enum {
   C_PRIMARY,
   C_ON_SURFACE,
   C_ERROR,
-  C_DISABLED,
+  C_FRAME,
+  C_FRAME_SHADE,
+  C_GASKET,
+  C_BOLT,
   U_COUNT
 } Uniform;
 
@@ -60,7 +63,10 @@ static const char *const UNIFORM_NAMES[U_COUNT] = {
     "c_primary",
     "c_on_surface",
     "c_error",
-    "c_disabled",
+    "c_frame",
+    "c_frame_shade",
+    "c_gasket",
+    "c_bolt",
 };
 
 typedef struct {
@@ -69,6 +75,7 @@ typedef struct {
   float now_min;
   int next;
   const Palette *space;
+  const Palette *ui; // the active theme, for the window frame
 } DialFrame;
 
 static Shader shader;
@@ -135,7 +142,10 @@ static void paint_dial(CC_BoundingBox bb, void *user) {
   set_color(C_PRIMARY, f->space->primary);
   set_color(C_ON_SURFACE, f->space->on_surface);
   set_color(C_ERROR, f->space->error);
-  set_color(C_DISABLED, f->space->disabled);
+  set_color(C_FRAME, f->ui->container);
+  set_color(C_FRAME_SHADE, f->ui->surface_alt);
+  set_color(C_GASKET, f->ui->border);
+  set_color(C_BOLT, f->ui->primary);
   DrawTexturePro(
       white,
       (Rectangle){0, 0, 1, 1},
@@ -168,6 +178,7 @@ static void dial_frame_update(const Theme *t, const SkyDialInput *in) {
   }
   frame.next = in->next;
   frame.space = t->space;
+  frame.ui = &t->c;
 }
 
 void ui_sky_dial(
