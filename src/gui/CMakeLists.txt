@@ -7,7 +7,7 @@ set(CCOMPOSE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(ccompose
     GIT_REPOSITORY https://github.com/rizukirr/ccompose.git
-    GIT_TAG v0.1.7
+    GIT_TAG v0.1.8
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(ccompose)
 
