@@ -23,6 +23,7 @@ MuslimtifyError app_open(AppState *s) {
   memset(s, 0, sizeof *s);
   s->adding_prayer = -1;
   s->adding_after = -1;
+  s->gps_error = MUSLIMTIFY_OK;
   MuslimtifyError err = muslimtify_open(&s->mt);
   if (err != MUSLIMTIFY_OK) {
     return err;
@@ -122,6 +123,21 @@ void app_toast(AppState *s, MuslimtifyError err, const char *ok_message) {
   s->toast_until = GetTime() + TOAST_SECONDS;
 }
 
+void app_stop_adhan(AppState *s) {
+  MuslimtifyError err = act_adhan_stop();
+  if (err == MUSLIMTIFY_ERR_ADHAN_NOT_PLAYING) {
+    app_toast(s, MUSLIMTIFY_OK, "No adhan is playing");
+  } else {
+    app_toast(s, err, "Adhan stopped");
+  }
+}
+
+void app_queue(AppState *s, BusyJob job) {
+  if (s->busy == BUSY_NONE) {
+    s->busy = job;
+  }
+}
+
 void app_run_busy(AppState *s) {
   if (s->busy == BUSY_NONE) {
     return;
@@ -134,15 +150,26 @@ void app_run_busy(AppState *s) {
   const char *ok = NULL;
   switch (s->busy) {
   case BUSY_DETECT: {
-    MuslimtifyDetection det;
+    MuslimtifyDetection det = {0};
     err = act_detect_location(s->mt, &det);
-    ok = "Location detected";
+    const char *warning = err == MUSLIMTIFY_OK ? muslimtify_detection_warning(&det) : NULL;
+    ok = warning                               ? warning
+         : det.source == MUSLIMTIFY_SOURCE_GPS ? "Location set from GPS"
+                                               : "Location detected from your IP address";
     break;
   }
-  case BUSY_GPS_ON:
-    err = act_set_gps(s->mt, true, NULL);
-    ok = "GPS enabled";
+  case BUSY_GPS_ON: {
+    bool fix = false;
+    err = act_set_gps(s->mt, true, &fix);
+    ok = fix ? "GPS enabled" : "GPS enabled, waiting for a fix";
+    // A GPS failure is shown in the Location card's note instead of a toast.
+    if (err >= MUSLIMTIFY_ERR_GPS_NO_DAEMON && err <= MUSLIMTIFY_ERR_GPS_UNAVAILABLE) {
+      s->gps_error = err;
+      err = MUSLIMTIFY_OK;
+      ok = NULL;
+    }
     break;
+  }
   case BUSY_DAEMON_INSTALL:
     err = act_daemon_install();
     ok = "Background service installed";

@@ -1,4 +1,3 @@
-#include "app/actions.h"
 #include "atoms/atoms.h"
 #include "organisms/organisms.h"
 #include "organisms/sky_dial.h"
@@ -172,23 +171,16 @@ void screen_today(AppState *s, const Theme *t) {
       }
     }
     PrayerListEvent ev = ui_prayer_list(t, &s->day, &s->next, s->time_format);
-    if (s->busy == BUSY_NONE) {
-      if (ev.test) {
-        s->busy = BUSY_TEST;
-      } else if (ev.test_adhan) {
-        s->busy = BUSY_TEST_ADHAN;
-      }
+    if (ev.test) {
+      app_queue(s, BUSY_TEST);
+    } else if (ev.test_adhan) {
+      app_queue(s, BUSY_TEST_ADHAN);
     }
     if (ev.edit) {
       s->screen = SCREEN_PREFERENCES;
     }
     if (ev.stop_adhan) {
-      MuslimtifyError err = act_adhan_stop();
-      if (err == MUSLIMTIFY_ERR_ADHAN_NOT_PLAYING) {
-        app_toast(s, MUSLIMTIFY_OK, "No adhan is playing");
-      } else {
-        app_toast(s, err, "Adhan stopped");
-      }
+      app_stop_adhan(s);
     }
   }
 }

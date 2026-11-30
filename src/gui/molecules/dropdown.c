@@ -2,7 +2,13 @@
 #include "theme/fonts.h"
 #include "tokens/tokens.h"
 
-enum { DROPDOWN_ROW_H = 32, DROPDOWN_PAD = 4, DROPDOWN_MAX_ROWS = 8, DROPDOWN_MIN_W = 160 };
+enum {
+  DROPDOWN_ROW_H = 32,
+  DROPDOWN_PAD = 4,
+  DROPDOWN_MAX_ROWS = 8,
+  DROPDOWN_MIN_W = 160,
+  CARET_ROWS = 5
+};
 
 int ui_dropdown(
     const Theme *t, const char *id, const char *label, const char *const *items, int count,
@@ -40,12 +46,14 @@ int ui_dropdown(
           .textColor = has_sel ? t->c.on_surface : theme_alpha(t->c.on_surface, 0.45f)
       );
     }
-    Text(
-        "\xE2\x96\xBE",
-        .fontId = font_id(FONT_BODY),
-        .fontSize = TYPE_LABEL,
-        .textColor = theme_alpha(t->c.on_surface, 0.55f)
-    );
+    // The fonts hold no arrow glyph, so the caret is a triangle of one pixel rows.
+    Column(ui_id(id, "caret", -1), .layout = {.childAlignment = {.x = AlignXCenter()}}) {
+      for (int r = 0; r < CARET_ROWS; r++) {
+        Row(ui_id(id, "caret", r),
+            .layout = {.sizing = {Fixed((float)(2 * (CARET_ROWS - r) - 1)), Fixed(1)}},
+            .backgroundColor = theme_alpha(t->c.on_surface, 0.55f)) {}
+      }
+    }
   }
 
   if (!*open) {

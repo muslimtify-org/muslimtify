@@ -38,8 +38,10 @@ typedef struct {
   CC_TextEdit add_minutes[MUSLIMTIFY_PRAYER_COUNT][2]; // [prayer][after]
   int adding_prayer, adding_after;                     // -1 when no add field is open
   bool method_open, refresh_open;                      // dropdowns
-  float prefs_scroll_y;                                // CC_Scroll state lives here too
-  BusyJob busy;                                        // run on the frame after it is drawn
+  bool location_manual;      // Manual picked while auto-detect is still on
+  MuslimtifyError gps_error; // the last failed GPS switch-on, MUSLIMTIFY_OK when none
+  float prefs_scroll_y;      // CC_Scroll state lives here too
+  BusyJob busy;              // run on the frame after it is drawn
   int busy_frames;
   char toast[256];
   bool toast_error;
@@ -51,6 +53,10 @@ void app_close(AppState *s);
 // Re-read every snapshot from the handle (after any action or a minute tick).
 void app_refresh(AppState *s);
 void app_toast(AppState *s, MuslimtifyError err, const char *ok_message);
+// Stop a playing adhan and toast the outcome.
+void app_stop_adhan(AppState *s);
+// Queue a busy job unless one is already queued.
+void app_queue(AppState *s, BusyJob job);
 // Run the queued busy job once it has been visible for one frame.
 void app_run_busy(AppState *s);
 

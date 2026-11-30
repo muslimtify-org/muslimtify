@@ -43,4 +43,72 @@ typedef struct {
 } OffsetsEvent;
 OffsetsEvent ui_offsets_bar(const Theme *t, const MuslimtifyNotification *n);
 
+// The decoration every Preferences card shares, spread into a Column's options.
+#define UI_CARD(t)                                                                        \
+  .layout = {.sizing = {Grow(), Fit()}, .padding = PadAll(SPACE_6), .childGap = SPACE_4}, \
+  .backgroundColor = (t)->c.surface, .cornerRadius = RadiusAll(RADIUS_XL),                \
+  .border = {.color = (t)->c.border, .width = BorderAll(1)}
+
+typedef enum {
+  NOTIF_NONE,
+  NOTIF_ENABLED,
+  NOTIF_ADHAN,
+  NOTIF_REMOVE,     // prayer, after, index
+  NOTIF_OPEN_ADD,   // prayer, after
+  NOTIF_SUBMIT_ADD, // prayer, after
+  NOTIF_CLOSE_ADD,
+  NOTIF_OFFSET, // prayer, delta
+  NOTIF_COPY_FAJR
+} NotifAction;
+typedef struct {
+  NotifAction action;
+  int prayer;
+  bool after;
+  int index;
+  int delta;
+} NotifEvent;
+// add[p][after] backs the inline add field, which is open for (adding_prayer, adding_after) only.
+NotifEvent ui_notifications_table(
+    const Theme *t, const MuslimtifyDay *day, const MuslimtifyNotification *n, int time_format,
+    CC_TextEdit (*add)[2], int adding_prayer, int adding_after
+);
+
+typedef struct {
+  int sound;   // MuslimtifySoundMode, -1 when unchanged
+  int urgency; // MuslimtifyUrgency, -1 when unchanged
+  bool apply_file;
+  bool test;
+  bool test_adhan;
+  bool stop_adhan;
+} SoundEvent;
+SoundEvent ui_sound_card(const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file);
+
+typedef enum { LOCATION_AUTOMATIC, LOCATION_GPS, LOCATION_MANUAL } LocationMode;
+typedef struct {
+  int mode;          // LocationMode, -1 when not clicked
+  long long refresh; // picked interval in seconds, -1 when not picked
+  bool save;
+  bool detect;
+} LocationEvent;
+LocationMode location_mode(const AppState *s);
+// Reads s and edits its text fields and refresh_open, never the library.
+LocationEvent ui_location_card(const Theme *t, AppState *s);
+
+typedef struct {
+  int method; // index for muslimtify_method_at, -1 when not picked
+  int madhab; // MuslimtifyMadhab, -1 when unchanged
+  int format; // 12 or 24, 0 when unchanged
+  bool from_country;
+} CalculationEvent;
+CalculationEvent ui_calculation_card(
+    const Theme *t, const MuslimtifyMethodInfo *method, MuslimtifyMadhab madhab, int time_format,
+    bool *method_open
+);
+
+typedef struct {
+  bool install;
+  bool uninstall;
+} ServiceEvent;
+ServiceEvent ui_service_card(const Theme *t, const MuslimtifyDaemonStatus *status);
+
 #endif

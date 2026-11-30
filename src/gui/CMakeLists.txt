@@ -37,8 +37,14 @@ add_library(muslimtify_gui_lib OBJECT
     organisms/prayer_list.c
     organisms/week_column.c
     organisms/offsets_bar.c
+    organisms/notifications_table.c
+    organisms/sound_card.c
+    organisms/location_card.c
+    organisms/calculation_card.c
+    organisms/service_card.c
     screens/today.c
     screens/week.c
+    screens/preferences.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
 # The GUI's own headers, for the binary and for anything that links this target.
