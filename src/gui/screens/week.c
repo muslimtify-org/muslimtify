@@ -106,9 +106,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
       }
     }
     Column(
-        "week.rows",
-        .clip = ClipY(table_scroll.offset),
-        .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_1}
+        "week.rows", .clip = ClipY(table_scroll.offset), .layout = {.sizing = {Grow(), Grow()}}
     ) {
       for (size_t r = 0; r < s->range_count; r++) {
         const MuslimtifyDay *d = &s->range[r];
@@ -124,9 +122,9 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
                 {.sizing = {Grow(), Fit()},
                  .padding = PadSymmetric(SPACE_4, SPACE_2),
                  .childAlignment = {.y = AlignYCenter()}},
-            .backgroundColor = theme_glass(today ? t->c.secondary : t->c.surface),
-            .cornerRadius = RadiusAll(RADIUS_SM),
-            .border = {.color = t->c.border, .width = BorderAll(today ? 0 : 1)}) {
+            .backgroundColor = today ? theme_glass(t->c.secondary) : theme_alpha(t->c.surface, 0),
+            .cornerRadius = RadiusAll(today ? RADIUS_SM : 0),
+            .border = {.color = t->c.border, .width = BorderOnly(.bottom = today ? 0 : 1)}) {
           table_cell(
               t,
               ui_id(id, "day", -1),
