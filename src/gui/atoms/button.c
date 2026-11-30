@@ -27,10 +27,13 @@ bool ui_button(const Theme *t, const char *id, const char *label, ButtonProps p)
     text = c->error;
     break;
   }
+  // Disabled follows Material: a neutral fill of the text colour at 12% and the label at 38%,
+  // whatever the kind. Fading the kind's own colours left white on faded bronze unreadable.
   if (p.disabled) {
-    fill = fill.a ? theme_alpha(fill, 0.45f) : fill;
-    text = theme_alpha(text, 0.45f);
-    border = border.a ? theme_alpha(border, 0.45f) : border;
+    CC_Color ink = t->c.on_surface;
+    fill = fill.a ? theme_alpha(ink, 0.12f) : fill;
+    text = theme_alpha(ink, 0.38f);
+    border = border.a ? theme_alpha(ink, 0.12f) : border;
   }
   int px = p.small ? 10 : 16;
   int py = p.small ? 6 : 10;
