@@ -41,6 +41,7 @@ typedef enum {
   C_BORDER,
   C_PRIMARY,
   C_ON_SURFACE,
+  C_ERROR,
   U_COUNT
 } Uniform;
 
@@ -57,7 +58,7 @@ static const char *const UNIFORM_NAMES[U_COUNT] = {
     "c_border",
     "c_primary",
     "c_on_surface",
-
+    "c_error",
 };
 
 typedef struct {
@@ -131,6 +132,7 @@ static void paint_dial(CC_BoundingBox bb, void *user) {
   set_color(C_BORDER, f->space->border);
   set_color(C_PRIMARY, f->space->primary);
   set_color(C_ON_SURFACE, f->space->on_surface);
+  set_color(C_ERROR, f->space->error);
   DrawTexturePro(
       white,
       (Rectangle){0, 0, 1, 1},
