@@ -262,6 +262,8 @@ if(BUILD_TESTING)
         # is listed here, so adding one means adding it to this line.
         add_test(NAME layers
             COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_layers.sh ${PROJECT_SOURCE_DIR} src/cli src/gui)
+        add_test(NAME gui_atomic
+            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_gui_atomic.sh ${PROJECT_SOURCE_DIR})
     endif()
 
     add_executable(test_prayer_checker tests/test_prayer_checker.c)

@@ -7,17 +7,14 @@ set(CCOMPOSE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
 FetchContent_Declare(ccompose
     GIT_REPOSITORY https://github.com/rizukirr/ccompose.git
-    GIT_TAG v0.1.5
+    GIT_TAG v0.1.6
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(ccompose)
 
 add_library(muslimtify_gui_lib OBJECT
-    themes/fonts.c
-    themes/themes.c
-    widgets/header.c
-    dashboard/components/prayer_time_card.c
-    widgets/toggle.c
-    dashboard/content.c
+    tokens/palette.c
+    theme/theme.c
+    theme/fonts.c
     core/gui_config.c
 )
 muslimtify_set_target_defaults(muslimtify_gui_lib)
@@ -71,4 +68,5 @@ install(TARGETS muslimtify-gui DESTINATION ${CMAKE_INSTALL_BINDIR})
 # fonts.c looks these up under <prefix>/share/muslimtify/fonts.
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/assets/fonts/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/fonts
-    FILES_MATCHING PATTERN "*.ttf")
+    FILES_MATCHING PATTERN "*.ttf"
+    PATTERN "OFL.txt")

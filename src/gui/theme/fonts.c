@@ -1,14 +1,10 @@
-#include "fonts.h"
+#include "theme/fonts.h"
 #include "platform.h"
 #include <ccompose.h>
 #include <stdio.h>
 #include <stdlib.h>
 
-#define FONT_MANROPE_BOLD_SIZE 48
-#define FONT_MANROPE_REGULAR_SIZE 48
-
-int FONT_MANROPE_BOLD = 0;
-int FONT_MANROPE_REGULAR = 0;
+static uint16_t g_fonts[FONT_ROLE_COUNT];
 
 static int resolve_font(char *dst, size_t dst_size, const char *leaf) {
   const char *prefixes[] = {
@@ -64,31 +60,27 @@ static int resolve_font(char *dst, size_t dst_size, const char *leaf) {
   return -1;
 }
 
-void muslimtify_fonts_load(void) {
+static void load_role(FontRole role, const char *leaf, int base_size) {
   char path[PLATFORM_PATH_MAX];
-
-  if (resolve_font(path, sizeof(path), "manrope/manrope-bold.ttf") != 0) {
-    fprintf(stderr, "muslimtify-gui: manrope-bold.ttf not found, using default font\n");
+  if (resolve_font(path, sizeof(path), leaf) != 0) {
+    fprintf(stderr, "muslimtify-gui: %s not found, using default font\n", leaf);
     return;
   }
-
-  int id = CC_LoadFont(path, FONT_MANROPE_BOLD_SIZE);
+  int id = CC_LoadFont(path, base_size);
   if (id < 0) {
     fprintf(stderr, "muslimtify-gui: failed to load %s, using default font\n", path);
     return;
   }
-  FONT_MANROPE_BOLD = id;
+  g_fonts[role] = (uint16_t)id;
+}
 
-  if (resolve_font(path, sizeof(path), "manrope/manrope-regular.ttf") != 0) {
-    fprintf(stderr, "muslimtify-gui: manrope-regular.ttf not found, using default font\n");
-    return;
-  }
+void fonts_load(void) {
+  load_role(FONT_BODY, "manrope/manrope-regular.ttf", 32);
+  load_role(FONT_BODY_MEDIUM, "manrope/manrope-medium.ttf", 32);
+  load_role(FONT_BODY_SEMIBOLD, "manrope/manrope-semi-bold.ttf", 32);
+  load_role(FONT_DISPLAY, "vollkorn/vollkorn.ttf", 64);
+}
 
-  id = CC_LoadFont(path, FONT_MANROPE_REGULAR_SIZE);
-  if (id < 0) {
-    fprintf(stderr, "muslimtify-gui: failed to load %s, using default font\n", path);
-    return;
-  }
-
-  FONT_MANROPE_REGULAR = id;
+uint16_t font_id(FontRole role) {
+  return g_fonts[role];
 }

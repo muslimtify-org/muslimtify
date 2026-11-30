@@ -1,44 +1,69 @@
 #include "core/gui_config.h"
-#include "muslimtify.h"
-#include "themes/fonts.h"
-#include "themes/themes.h"
-#include "widgets/widgets.h"
+#include "theme/fonts.h"
+#include "theme/theme.h"
+#include "tokens/tokens.h"
 #include <ccompose.h>
+#include <raylib.h>
+#include <stdio.h>
+#include <string.h>
 
-int main(void) {
+enum { SCREENSHOT_FRAMES = 5 };
+
+int main(int argc, char **argv) {
+  const char *shot = NULL;
+  const char *screen = "today";
+  const char *theme_flag = NULL;
+  for (int i = 1; i < argc; i++) {
+    if (strncmp(argv[i], "--screenshot=", 13) == 0) {
+      shot = argv[i] + 13;
+    } else if (strncmp(argv[i], "--screen=", 9) == 0) {
+      screen = argv[i] + 9;
+    } else if (strncmp(argv[i], "--theme=", 8) == 0) {
+      theme_flag = argv[i] + 8;
+    }
+  }
+
   GuiConfig cfg;
   gui_config_load(&cfg);
-  MuslimtifyThemes themes = get_themes(cfg.prefer_dark);
-  Muslimtify *mt = NULL;
+  if (theme_flag != NULL) {
+    cfg.prefer_dark = strcmp(theme_flag, "dark") == 0;
+  }
+  Theme theme = theme_make(cfg.prefer_dark);
 
-  CC_SetWindow(960, 640, "Hello");
-  CC_SetBackground(themes.surface);
+  CC_SetWindow(WINDOW_W, WINDOW_H, "Muslimtify");
+  CC_SetWindowFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
+  CC_SetBackground(theme.c.surface);
   CC_Init();
+  SetTargetFPS(TARGET_FPS);
+  fonts_load();
 
-  muslimtify_fonts_load();
-  muslimtify_open(&mt);
-  cfg.mt = mt;
-
-  CC_InitFont(FONT_MANROPE_REGULAR, 48);
-
+  int frames = 0;
+  int rc = 0;
   while (CC_Running()) {
     CC_Begin();
     Column(
         "Root",
-        .layout = {
-            .sizing = {Grow(), Grow()},
-        },
+        .layout = {.sizing = {Grow(), Grow()}, .padding = {SPACE_8, SPACE_8, SPACE_8, SPACE_8}},
+        .backgroundColor = theme.c.surface
     ) {
-      if (muslimtify_widget_header(&themes, &cfg)) {
-        themes = get_themes(cfg.prefer_dark);
-        CC_SetBackground(themes.surface);
-      }
-      muslimtify_widget_content(&themes, &cfg);
+      Text(
+          screen,
+          .fontId = font_id(FONT_DISPLAY),
+          .fontSize = TYPE_DISPLAY,
+          .textColor = theme.c.on_surface
+      );
     }
     CC_End();
+
+    if (shot != NULL && ++frames >= SCREENSHOT_FRAMES) {
+      Image img = LoadImageFromScreen();
+      bool ok = ExportImage(img, shot);
+      UnloadImage(img);
+      rc = ok ? 0 : 1;
+      break;
+    }
   }
 
-  muslimtify_close(mt);
   CC_Shutdown();
-  return 0;
+  return rc;
 }
