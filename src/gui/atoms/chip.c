@@ -4,7 +4,7 @@
 
 // ccompose's border renderer does not clamp corner radii, so a RADIUS_PILL outline draws arcs
 // across the window. A fixed height gives the pill an exact radius instead.
-enum { CHIP_H = 22 };
+enum { CHIP_H = 26 };
 
 bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
   bool filled = kind == CHIP_FILLED;

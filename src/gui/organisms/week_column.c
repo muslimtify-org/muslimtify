@@ -40,7 +40,7 @@ void ui_week_column(
   ) {
     ui_text(t, name, (TextProps){.role = TEXT_HEADING, .color = ink});
     ui_text(t, date, (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f});
-    Row(ui_id(id, "jumuah", -1), .layout = {.sizing = {Grow(), Fixed(22)}}) {
+    Row(ui_id(id, "jumuah", -1), .layout = {.sizing = {Grow(), Fixed(26)}}) {
       if (friday) {
         ui_chip(t, ui_id(id, "chip", -1), "Jumu'ah", today ? CHIP_OUTLINE : CHIP_FILLED);
       }

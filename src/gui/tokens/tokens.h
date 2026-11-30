@@ -18,13 +18,13 @@ enum { RADIUS_SM = 8, RADIUS_MD = 10, RADIUS_LG = 14, RADIUS_XL = 18, RADIUS_PIL
 
 // Type scale, in pixels.
 enum {
-  TYPE_DISPLAY = 40,
-  TYPE_TITLE = 26,
-  TYPE_HEADING = 20,
-  TYPE_BODY = 15,
-  TYPE_LABEL = 13,
-  TYPE_CAPTION = 12,
-  TYPE_MICRO = 11,
+  TYPE_DISPLAY = 44,
+  TYPE_TITLE = 30,
+  TYPE_HEADING = 23,
+  TYPE_BODY = 17,
+  TYPE_LABEL = 15,
+  TYPE_CAPTION = 14,
+  TYPE_MICRO = 13,
 };
 
 // Font roles, resolved to ccompose font ids by theme/fonts.c.
