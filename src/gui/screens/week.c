@@ -114,7 +114,8 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
         const MuslimtifyDay *d = &s->range[r];
         bool today = is_today(d, now);
         CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
-        char id[32], name[16], date[16], label[40];
+        char id[32], name[16], date[16];
+        char label[sizeof name + sizeof date + sizeof " (Jumu'ah)"];
         snprintf(id, sizeof id, "week.row%zu", r);
         bool friday = ui_week_day_text(d, name, sizeof name, date, sizeof date);
         snprintf(label, sizeof label, "%s %s%s", name, date, friday ? " (Jumu'ah)" : "");
