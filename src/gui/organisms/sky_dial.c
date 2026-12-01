@@ -13,6 +13,9 @@ enum { SAMPLES = 96, SAMPLE_STEP = 900, PRAYERS = 5 };
 static const float RING_FRAC = 0.40f;
 // Labels sit LABEL_OUT outside the dial's edge at every size, as they do at the design size of 470.
 static const float LABEL_OUT = 44.0f, LABEL_W = 140.0f, LABEL_H = 32.0f;
+// Compact labels hold only the name and time. Used when full labels leave the dial below
+// COMPACT_BELOW.
+static const float LABEL_W_COMPACT = 80.0f, COMPACT_BELOW = 300.0f;
 // Sun altitudes, in degrees, where the day sky starts to fade in and where it is full day. The sky
 // counts as dark for text below DARK_BELOW.
 static const float DAY_FROM = -12.0f, DAY_FULL = 6.0f, DARK_BELOW = 0.45f;
@@ -23,19 +26,29 @@ static const float GALAXY_X = 0.27f, GALAXY_Y = 0.6f, GALAXY_R = 0.3f;
 // The galaxy spans a little beyond the time ring.
 static const float GALAXY_OVER_RING = 1.15f;
 
+static float label_w(bool compact) {
+  return compact ? LABEL_W_COMPACT : LABEL_W;
+}
+
 // Space the labels need around the dial square, per side, at the theme's text scale.
-static float margin_x(const Theme *t) {
-  return (LABEL_OUT + LABEL_W / 2) * t->text_scale;
+static float margin_x(const Theme *t, bool compact) {
+  return (LABEL_OUT + label_w(compact) / 2) * t->text_scale;
 }
 
 static float margin_y(const Theme *t) {
   return (LABEL_OUT + LABEL_H) * t->text_scale;
 }
 
-float sky_dial_fit(const Theme *t, float w, float h) {
-  float by_w = w - 2 * margin_x(t);
+static float fit(const Theme *t, float w, float h, bool compact) {
+  float by_w = w - 2 * margin_x(t, compact);
   float by_h = h - 2 * margin_y(t);
   return by_w < by_h ? by_w : by_h;
+}
+
+float sky_dial_fit(const Theme *t, float w, float h, bool *compact) {
+  float full = fit(t, w, h, false);
+  *compact = full < COMPACT_BELOW;
+  return *compact ? fit(t, w, h, true) : full;
 }
 
 typedef enum {
@@ -152,7 +165,7 @@ static void set_float(Uniform u, float v) {
 // flock never stops. Birds keep apart, and bank with their vertical speed.
 enum { BIRDS = 7 };
 static const float FOLLOW_SECONDS = 2.5f, SPEED_FOLLOW = 220.0f, SPEED_WANDER = 80.0f;
-static const float SPRING = 0.9f, DAMPING = 0.6f, SPACING = 26.0f;
+static const float SPRING = 0.9f, DAMPING = 0.6f, SPACING = 26.0f, BIRD_MARGIN = 50.0f;
 
 typedef struct {
   float x, y, vx, vy, phase;
@@ -163,14 +176,15 @@ static bool birds_ready;
 static Vector2 last_mouse;
 static double last_move;
 
-static void birds_step(CC_BoundingBox bb, Vector2 mouse, float out[BIRDS][4]) {
+// Birds keep below min_y, the top of the dial's frame, so they never cross the headline.
+static void birds_step(CC_BoundingBox bb, Vector2 mouse, float min_y, float out[BIRDS][4]) {
   double now = GetTime();
   float dt = fminf(GetFrameTime(), 0.05f);
   if (!birds_ready) {
     for (int i = 0; i < BIRDS; i++) {
       birds[i] = (Bird){
           bb.width * (0.2f + 0.08f * (float)i),
-          bb.height * (0.22f + 0.03f * (float)(i % 3)),
+          fmaxf(bb.height * 0.22f, min_y + BIRD_MARGIN) + 0.03f * bb.height * (float)(i % 3),
           40.0f,
           0.0f,
           0.9f * (float)i
@@ -187,6 +201,8 @@ static void birds_step(CC_BoundingBox bb, Vector2 mouse, float out[BIRDS][4]) {
   bool follow = inside && now - last_move < FOLLOW_SECONDS;
   float tx = follow ? mouse.x : bb.width * (0.5f + 0.35f * sinf((float)now * 0.13f));
   float ty = follow ? mouse.y : bb.height * (0.3f + 0.12f * sinf((float)now * 0.21f));
+  // Slots sit up to 41 px above the target (0.4 of the widest 102 px circle), inside BIRD_MARGIN.
+  ty = fmaxf(ty, min_y + BIRD_MARGIN);
   float top = follow ? SPEED_FOLLOW : SPEED_WANDER;
   for (int i = 0; i < BIRDS; i++) {
     Bird *b = &birds[i];
@@ -211,6 +227,10 @@ static void birds_step(CC_BoundingBox bb, Vector2 mouse, float out[BIRDS][4]) {
     }
     b->x += b->vx * dt;
     b->y += b->vy * dt;
+    if (b->y < min_y) {
+      b->y = min_y;
+      b->vy = fmaxf(b->vy, 0.0f);
+    }
     float tilt = fmaxf(-0.5f, fminf(0.5f, b->vy / 240.0f));
     out[i][0] = b->x;
     out[i][1] = b->y;
@@ -282,7 +302,12 @@ void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
   float flock[BIRDS][4] = {{0}};
   int bird_count = 0;
   if (frame.day > 0) {
-    birds_step(bb, (Vector2){pointer[0], pointer[1]}, flock);
+    float min_y = bb.height * 0.25f;
+    if (frame.dial_id != NULL) {
+      CC_ElementData f = CC_ElementDataOf(ui_id(frame.dial_id, "frame", -1));
+      min_y = f.found ? f.boundingBox.y - bb.y : min_y;
+    }
+    birds_step(bb, (Vector2){pointer[0], pointer[1]}, min_y, flock);
     bird_count = BIRDS;
   }
   SetShaderValueV(shader, loc[U_BIRDS], flock, SHADER_UNIFORM_VEC4, bird_count > 0 ? BIRDS : 1);
@@ -349,19 +374,19 @@ int ui_sky_dial(
   frame.dial_id = CC_StrIntern(id).chars;
   Theme sky = theme_on_sky(t);
   float k = t->text_scale;
-  float label_w = LABEL_W * k, label_h = LABEL_H * k;
+  float lw = label_w(in->compact) * k, label_h = LABEL_H * k;
   float label_r = size / 2 + LABEL_OUT * k;
-  uint16_t mx = (uint16_t)margin_x(t), my = (uint16_t)margin_y(t);
+  uint16_t mx = (uint16_t)margin_x(t, in->compact), my = (uint16_t)margin_y(t);
   Vector2 at[PRAYERS];
   float h[PRAYERS];
   for (int i = 0; i < PRAYERS; i++) {
     Vector2 d = dial_dir((float)in->prayer_minutes[i]);
-    at[i] = (Vector2){size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h};
+    at[i] = (Vector2){size / 2 + d.x * label_r - lw / 2, size / 2 + d.y * label_r - label_h};
     // Last frame's height. Three lines on the first frame.
     CC_ElementData last = CC_ElementDataOf(ui_id(id, "label", i));
     h[i] = last.found ? last.boundingBox.height : 2 * label_h;
   }
-  separate_labels(in, label_w, h, at);
+  separate_labels(in, lw, h, at);
   // The ring, the meteor and the galaxy behind them are painted by the window's sky backdrop,
   // centred on this box. The box only reserves the space and carries the labels.
   Column(ui_id(id, "frame", -1), .layout = {.padding = {mx, mx, my, my}}) {
@@ -379,7 +404,7 @@ int ui_sky_dial(
         hovered = hovered || CC_Hovered(label_id);
         Column(
             label_id,
-            .layout = {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
+            .layout = {.sizing = {Fixed(lw), Fit()}, .childAlignment = {.x = AlignXCenter()}},
             .floating = {
                 .attachTo = CC_ATTACH_TO_PARENT,
                 .offset = {at[i].x, at[i].y},
@@ -392,7 +417,9 @@ int ui_sky_dial(
               (TextProps){.role = next ? TEXT_BODY_STRONG : TEXT_LABEL, .alpha = alpha}
           );
           ui_text(&sky, times[i], (TextProps){.role = TEXT_CAPTION, .alpha = alpha});
-          ui_text(&sky, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
+          if (!in->compact) {
+            ui_text(&sky, rules[i], (TextProps){.role = TEXT_MICRO, .alpha = 0.5f});
+          }
         }
       }
     }

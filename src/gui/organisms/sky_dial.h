@@ -11,6 +11,7 @@ typedef struct {
   time_t now;            // UTC
   int prayer_minutes[5]; // local minutes of day, -1 when invalid
   int next;              // index of the next prayer, -1 none
+  bool compact;          // labels without their rule line, from sky_dial_fit
 } SkyDialInput;
 
 // Load the shader and a 1x1 white texture. False on failure.
@@ -24,8 +25,10 @@ bool sky_begin_frame(const Theme *t, double lat, double lon, double utc_offset_h
 // frame, the time ring and the meteor centred on the dial. user may point to a bool: when it is
 // false nothing is painted and the element's own background shows.
 void sky_paint_backdrop(CC_BoundingBox bb, void *user);
-// The largest size whose dial and labels fit in a w x h box.
-float sky_dial_fit(const Theme *t, float w, float h);
+// The largest size whose dial and labels fit in a w x h box. When full labels would leave the dial
+// smaller than the compact threshold, it sizes for compact labels, which drop the rule line, and
+// sets *compact.
+float sky_dial_fit(const Theme *t, float w, float h, bool *compact);
 // Reserves a size x size box, padded for its labels, that the backdrop centres the ring on.
 // Returns the index of the prayer whose label was clicked this frame, or -1.
 int ui_sky_dial(

@@ -50,14 +50,14 @@ static void countdown_text(const AppState *s, char *out, size_t cap) {
 
 // The two columns grow evenly until the list reaches LIST_MAX, so the left one gets the rest.
 // With the list hidden, the left column has the whole row.
-static float dial_size(const Theme *t, bool list_shown) {
+static float dial_size(const Theme *t, bool list_shown, bool *compact) {
   float row = (float)GetScreenWidth() - (list_shown ? 3 : 2) * SPACE_12;
   float list = !list_shown          ? 0
                : row / 2 < LIST_MIN ? LIST_MIN
                : row / 2 > LIST_MAX ? LIST_MAX
                                     : row / 2;
   float h = (float)GetScreenHeight() - TOPBAR_H - 2 * SPACE_12 - HEADER_H;
-  float size = sky_dial_fit(t, row - list, h);
+  float size = sky_dial_fit(t, row - list, h, compact);
   size = size > DIAL_MAX ? DIAL_MAX : size;
   return size < DIAL_MIN ? DIAL_MIN : size;
 }
@@ -90,8 +90,8 @@ static void today_dial(AppState *s, const Theme *t) {
     times[i] = time_buf[i];
     names[i] = muslimtify_prayer_name((MuslimtifyPrayerType)i);
   }
-  int picked =
-      ui_sky_dial(t, "today.dial", dial_size(t, s->cfg.show_prayer_list), &in, names, times, rules);
+  float size = dial_size(t, s->cfg.show_prayer_list, &in.compact);
+  int picked = ui_sky_dial(t, "today.dial", size, &in, names, times, rules);
   if (picked >= 0 && !s->cfg.show_prayer_list) {
     s->cfg.show_prayer_list = true;
     if (gui_config_save(&s->cfg) != 0) {
