@@ -40,6 +40,6 @@ typedef enum {
 #define GLASS_ALPHA 0.6f
 
 // Window.
-enum { WINDOW_W = 1280, WINDOW_H = 860, TARGET_FPS = 30 };
+enum { WINDOW_W = 1280, WINDOW_H = 860, TARGET_FPS = 30, BACKGROUND_FPS = 10 };
 
 #endif
