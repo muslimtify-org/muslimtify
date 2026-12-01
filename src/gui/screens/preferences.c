@@ -189,7 +189,7 @@ static void section(AppState *s, const Theme *t, int i) {
     );
     break;
   case 1:
-    on_sound(s, ui_sound_card(t, &s->notification, &s->adhan_file));
+    on_sound(s, ui_sound_card(t, &s->notification, &s->adhan_file, app_adhan_playing(s)));
     break;
   case 2:
     on_location(

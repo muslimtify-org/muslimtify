@@ -189,7 +189,9 @@ int main(int argc, char **argv) {
         screen_preferences(&s, &page);
         break;
       }
-      if (s.busy != BUSY_NONE) {
+      if (app_adhan_playing(&s)) {
+        ui_toast(&page, "Playing the adhan", false);
+      } else if (s.busy != BUSY_NONE) {
         ui_toast(&page, "Working...", false);
       } else if (s.toast[0] != '\0' && GetTime() < s.toast_until) {
         ui_toast(&page, s.toast, s.toast_error);

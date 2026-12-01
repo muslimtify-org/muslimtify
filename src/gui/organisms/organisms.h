@@ -20,7 +20,8 @@ typedef struct {
   bool edit;
 } PrayerListEvent;
 PrayerListEvent ui_prayer_list(
-    const Theme *t, const MuslimtifyDay *day, const MuslimtifyNext *next, int time_format
+    const Theme *t, const MuslimtifyDay *day, const MuslimtifyNext *next, int time_format,
+    bool adhan_playing
 );
 
 // The weekday name ("Mon") and the date ("12 Jun").
@@ -80,7 +81,10 @@ typedef struct {
   bool test_adhan;
   bool stop_adhan;
 } SoundEvent;
-SoundEvent ui_sound_card(const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file);
+// While adhan_playing, "Stop adhan" takes the place of "Test with adhan".
+SoundEvent ui_sound_card(
+    const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file, bool adhan_playing
+);
 
 typedef enum { LOCATION_AUTOMATIC, LOCATION_GPS, LOCATION_MANUAL } LocationMode;
 typedef struct {
