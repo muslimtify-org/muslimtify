@@ -1,6 +1,6 @@
 pkgbase = muslimtify
 	pkgdesc = An Islamic prayer time notification daemon for Linux
-	pkgver = 0.4.5
+	pkgver = 0.5.0
 	pkgrel = 1
 	url = https://github.com/muslimtify-org/muslimtify
 	arch = x86_64
@@ -17,7 +17,7 @@ pkgbase = muslimtify
 	makedepends = libxi
 	makedepends = mesa
 	makedepends = glu
-	source = muslimtify-0.4.5.tar.gz::https://github.com/muslimtify-org/muslimtify/archive/v0.4.5.tar.gz
+	source = muslimtify-0.5.0.tar.gz::https://github.com/muslimtify-org/muslimtify/archive/v0.5.0.tar.gz
 	sha256sums = 7db3e29989051463a9e43499dc350fe65d5aaf4c9d19e9e2ae437842ed08db9a
 
 pkgname = muslimtify
@@ -27,7 +27,7 @@ pkgname = muslimtify
 
 pkgname = muslimtify-gui
 	pkgdesc = Desktop app for Muslimtify: today's prayers, the week ahead and every setting in one window
-	depends = muslimtify=0.4.5
+	depends = muslimtify=0.5.0
 	depends = libnotify
 	depends = curl
 	depends = libglvnd

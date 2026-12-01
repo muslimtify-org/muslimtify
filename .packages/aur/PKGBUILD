@@ -1,7 +1,7 @@
 # Maintainer: Rizki Rakasiwi <rizkirr.xyz@gmail.com>
 pkgbase=muslimtify
 pkgname=('muslimtify' 'muslimtify-gui')
-pkgver=0.4.5
+pkgver=0.5.0
 pkgrel=1
 pkgdesc="An Islamic prayer time notification daemon for Linux"
 arch=('x86_64' 'aarch64')

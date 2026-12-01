@@ -1,3 +1,12 @@
+muslimtify (0.5.0-1) unstable; urgency=medium
+
+  * Add muslimtify-gui, a desktop app shipped as its own package: today's prayers on a sky dial that follows the sun, the week ahead, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+  * The app appears as Muslimtify in the application menu, and its light or dark theme and text size are kept in gui.json beside config.json
+  * The app, the CLI and the daemon share config.json and can run at the same time without losing each other's changes
+  * The ccompose UI toolkit and raylib 5.5 are vendored, so the app builds without network access
+
+ -- Rizki Rakasiwi <rizkirr.xyz@gmail.com>  Tue, 01 Dec 2026 16:19:00 +0700
+
 muslimtify (0.4.5-1) unstable; urgency=medium
 
   * Add "notification --after <prayer|--all> <minutes...>" for reminders that fire a number of minutes after the Adhan, stored per prayer as after_reminders in the config and off by default
