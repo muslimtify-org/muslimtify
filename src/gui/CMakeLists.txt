@@ -78,7 +78,17 @@ foreach(_dep ccompose raylib)
     endif()
 endforeach()
 
-add_executable(muslimtify-gui main.c)
+if(WIN32)
+    # A window program: no console opens beside it. The resource is its icon.
+    configure_file(muslimtify-gui.rc.in ${CMAKE_CURRENT_BINARY_DIR}/muslimtify-gui.rc @ONLY)
+    add_executable(muslimtify-gui WIN32 main.c ${CMAKE_CURRENT_BINARY_DIR}/muslimtify-gui.rc)
+    if(MSVC)
+        # Keep main() as the entry point rather than WinMain.
+        target_link_options(muslimtify-gui PRIVATE /ENTRY:mainCRTStartup)
+    endif()
+else()
+    add_executable(muslimtify-gui main.c)
+endif()
 muslimtify_set_target_defaults(muslimtify-gui)
 
 # ccompose's declarative macros rely on compound literals and designated
@@ -87,7 +97,10 @@ foreach(target muslimtify_gui_lib muslimtify-gui)
     if(CMAKE_C_COMPILER_ID STREQUAL "Clang")
         target_compile_options(${target} PRIVATE -Wno-c2y-extensions)
     endif()
-    if(NOT MSVC)
+    if(MSVC)
+        # app.c uses <stdatomic.h>, which MSVC gates behind this flag.
+        target_compile_options(${target} PRIVATE /experimental:c11atomics)
+    else()
         target_compile_options(
             ${target} PRIVATE -Wno-pedantic -Wno-missing-braces)
     endif()
@@ -130,6 +143,9 @@ install(FILES ${PROJECT_SOURCE_DIR}/assets/muslimtify.png
     DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify COMPONENT gui)
 
 # The app launcher entry: users see "Muslimtify", backed by muslimtify-gui. The
-# icon it names is installed by the top-level CMakeLists.txt.
-install(FILES ${PROJECT_SOURCE_DIR}/assets/desktop/muslimtify.desktop
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT gui)
+# icon it names is installed by the top-level CMakeLists.txt. On Windows the
+# installer makes the Start menu shortcut instead.
+if(NOT WIN32)
+    install(FILES ${PROJECT_SOURCE_DIR}/assets/desktop/muslimtify.desktop
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT gui)
+endif()

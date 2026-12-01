@@ -92,12 +92,7 @@ endif()
 
 # -- GUI option ---------------------------------------------------------------
 
-# The GUI ships on Linux first. On Windows it is opt-in until it is tested there.
-if(WIN32)
-    option(BUILD_GUI "Build the graphical frontend" OFF)
-else()
-    option(BUILD_GUI "Build the graphical frontend" ON)
-endif()
+option(BUILD_GUI "Build the graphical frontend" ON)
 
 # -- Generated version header -------------------------------------------------
 
@@ -460,6 +455,15 @@ if(WIN32)
         muslimtify_core ole32 runtimeobject CURL::libcurl)
     install(TARGETS muslimtify-service DESTINATION ${CMAKE_INSTALL_BINDIR})
 
+    # The programs whose DLLs are copied beside them. muslimtify-gui is one when
+    # it is built.
+    set(muslimtify_runtime_exes
+        "$<TARGET_FILE:muslimtify>" "$<TARGET_FILE:muslimtify-service>")
+    if(TARGET muslimtify-gui)
+        list(APPEND muslimtify_runtime_exes "$<TARGET_FILE:muslimtify-gui>")
+    endif()
+    install(CODE "set(muslimtify_runtime_exes \"${muslimtify_runtime_exes}\")")
+
     install(CODE [[
         # CMP0207: normalize mixed-slash paths (e.g. C:\Windows\system32/foo.dll)
         # before matching exclude regexes. Set here because the generated install
@@ -472,8 +476,7 @@ if(WIN32)
             RESOLVED_DEPENDENCIES_VAR muslimtify_resolved_deps
             UNRESOLVED_DEPENDENCIES_VAR muslimtify_unresolved_deps
             EXECUTABLES
-                "$<TARGET_FILE:muslimtify>"
-                "$<TARGET_FILE:muslimtify-service>"
+                ${muslimtify_runtime_exes}
             PRE_EXCLUDE_REGEXES
                 "api-ms-win-.*"
                 "AzureAttestManager\\.dll"
