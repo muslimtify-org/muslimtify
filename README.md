@@ -18,7 +18,8 @@ Muslimtify supports **21 international calculation methods** including MWL, ISNA
 > - ~Add custom adzan sound notifications~
 > - ~Re-design command-line (BREAKING CHANGES)~
 > - ~Add read lat/long from user GPS~
-> - Add GUI (see branch gui to see a progress)
+> - ~Add a desktop app (Linux)~
+> - Desktop app on Windows
 > - Distribute to Flatpak
 > - MacOS support (if devices is available)
 > - Wearable Device support
@@ -45,6 +46,14 @@ sudo dnf install libnotify libcurl
 # Arch
 sudo pacman -S libnotify curl
 
+# Only for the desktop app, muslimtify-gui:
+# Ubuntu/Debian
+sudo apt install libopengl0 libglx0 libglu1-mesa libx11-6 libxrandr2 libxinerama1 libxcursor1 libxi6
+# Fedora/RHEL
+sudo dnf install libglvnd-opengl libglvnd-glx mesa-libGLU libX11 libXrandr libXinerama libXcursor libXi
+# Arch
+sudo pacman -S libglvnd glu libx11 libxrandr libxinerama libxcursor libxi
+
 tar xzf muslimtify-<version>-linux-<arch>.tar.gz
 sudo cp -r muslimtify-<version>-linux-<arch>/{bin,lib,share} /usr/local/
 muslimtify daemon install
@@ -63,17 +72,23 @@ Verify any download against the published checksums:
 sha256sum -c SHA256SUMS
 ```
 
+On Linux the desktop app is a separate package, `muslimtify-gui`, so a server or
+a minimal install keeps only the CLI and the daemon. Each section below shows
+both.
+
 ### Arch Linux (AUR)
 
 ```bash
-yay -S muslimtify
+yay -S muslimtify          # CLI and daemon
+yay -S muslimtify-gui      # the desktop app, optional
 ```
 
 ### Fedora (COPR)
 
 ```bash
 sudo dnf copr enable rizukirr/muslimtify
-sudo dnf install muslimtify
+sudo dnf install muslimtify          # CLI and daemon
+sudo dnf install muslimtify-gui      # the desktop app, optional
 ```
 
 ### Debian/Ubuntu (PPA)
@@ -81,7 +96,8 @@ sudo dnf install muslimtify
 ```bash
 sudo add-apt-repository ppa:rizukirr/muslimtify
 sudo apt update
-sudo apt install muslimtify
+sudo apt install muslimtify          # CLI and daemon
+sudo apt install muslimtify-gui      # the desktop app, optional
 ```
 
 ### Linux Source Install
@@ -90,14 +106,23 @@ Install dependencies:
 
 ```bash
 # Ubuntu/Debian
-sudo apt install git build-essential cmake pkg-config libnotify-dev libcurl4-openssl-dev
+sudo apt install git build-essential cmake pkg-config libnotify-dev libcurl4-openssl-dev \
+    libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libglu1-mesa-dev
 
 # Fedora/RHEL
-sudo dnf install git gcc cmake pkgconfig libnotify-devel libcurl-devel
+sudo dnf install git gcc gcc-c++ cmake pkgconfig libnotify-devel libcurl-devel \
+    libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel \
+    mesa-libGL-devel mesa-libGLU-devel
 
 # Arch Linux
-sudo pacman -S git base-devel cmake pkgconfig libnotify curl
+sudo pacman -S git base-devel cmake pkgconfig libnotify curl \
+    libx11 libxrandr libxinerama libxcursor libxi mesa glu
 ```
+
+The X11 and OpenGL packages are for the desktop app. To build only the CLI and
+the daemon, skip them and configure with `-DBUILD_GUI=OFF`. The app's UI toolkit,
+ccompose, and the raylib it draws with are bundled in `vendor/`, so the build
+needs no network access.
 
 GPS is optional and needs nothing at build time. Install `gpsd` only if you want
 Muslimtify to read coordinates from a local receiver:
@@ -154,6 +179,22 @@ cmake --build build --config Release
 cmake --install build --config Release
 muslimtify daemon install
 ```
+
+## Desktop app
+
+`muslimtify-gui` opens Muslimtify in a window. It shows today's prayers on a sky
+dial that follows the sun, the week ahead, and every setting the CLI has:
+reminders before and after the Adhan, the adhan sound, location and GPS, the
+calculation method and the daemon service. Open it from your application menu as
+**Muslimtify**, or run `muslimtify-gui`.
+
+The app writes the same `config.json` as the CLI, so a change made in one shows
+in the other, and the daemon picks it up. Its own preferences, the light or dark
+theme and the text size, live in `gui.json` next to `config.json`. `Ctrl` `+`
+and `Ctrl` `-` change the text size, and `Ctrl` `0` resets it.
+
+The desktop app is on Linux for now. On Windows, Muslimtify is still the CLI and
+the background service.
 
 ## Post Installation
 Run `muslimtify daemon status` to check if Muslimtify is registered with systemd. If no status is found, run `muslimtify daemon install` to register the service and ensure it runs as expected.
