@@ -196,8 +196,9 @@ void screen_today(AppState *s, const Theme *t) {
       }
     }
     if (s->cfg.show_prayer_list) {
-      PrayerListEvent ev =
-          ui_prayer_list(t, &s->day, &s->next, s->time_format, app_adhan_playing(s));
+      PrayerListEvent ev = ui_prayer_list(
+          t, &s->day, &s->next, s->time_format, s->busy != BUSY_NONE, app_adhan_playing(s)
+      );
       if (ev.test) {
         app_queue(s, BUSY_TEST);
       } else if (ev.test_adhan) {

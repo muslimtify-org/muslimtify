@@ -5,7 +5,8 @@
 #include <ccompose.h>
 
 SoundEvent ui_sound_card(
-    const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file, bool adhan_playing
+    const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file, bool busy,
+    bool adhan_playing
 ) {
   static const char *const sounds[] = {"Adhan", "Default", "Off"};
   static const char *const urgencies[] = {"Low", "Normal", "Critical"};
@@ -40,13 +41,18 @@ SoundEvent ui_sound_card(
       }
     }
     Row("sound.tests", .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_2}) {
-      ev.test = ui_button(t, "sound.test", "Send test", (ButtonProps){.kind = BUTTON_OUTLINE});
+      ev.test = ui_button(
+          t, "sound.test", "Send test", (ButtonProps){.kind = BUTTON_OUTLINE, .disabled = busy}
+      );
       if (adhan_playing) {
         ev.stop_adhan =
             ui_button(t, "sound.stop", "Stop adhan", (ButtonProps){.kind = BUTTON_DANGER});
       } else {
         ev.test_adhan = ui_button(
-            t, "sound.testadhan", "Test with adhan", (ButtonProps){.kind = BUTTON_OUTLINE}
+            t,
+            "sound.testadhan",
+            "Test with adhan",
+            (ButtonProps){.kind = BUTTON_OUTLINE, .disabled = busy}
         );
       }
     }

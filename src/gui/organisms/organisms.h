@@ -19,9 +19,11 @@ typedef struct {
   bool stop_adhan;
   bool edit;
 } PrayerListEvent;
+// While busy, a job runs and the test buttons are disabled. While adhan_playing, "Stop adhan" takes
+// the place of "Test with adhan".
 PrayerListEvent ui_prayer_list(
     const Theme *t, const MuslimtifyDay *day, const MuslimtifyNext *next, int time_format,
-    bool adhan_playing
+    bool busy, bool adhan_playing
 );
 
 // The weekday name ("Mon") and the date ("12 Jun").
@@ -81,9 +83,11 @@ typedef struct {
   bool test_adhan;
   bool stop_adhan;
 } SoundEvent;
-// While adhan_playing, "Stop adhan" takes the place of "Test with adhan".
+// While busy, a job runs and the test buttons are disabled. While adhan_playing, "Stop adhan" takes
+// the place of "Test with adhan".
 SoundEvent ui_sound_card(
-    const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file, bool adhan_playing
+    const Theme *t, const MuslimtifyNotification *n, CC_TextEdit *adhan_file, bool busy,
+    bool adhan_playing
 );
 
 typedef enum { LOCATION_AUTOMATIC, LOCATION_GPS, LOCATION_MANUAL } LocationMode;
@@ -99,6 +103,7 @@ typedef struct {
   CC_TextEdit *city, *country, *timezone, *lat, *lon;
   MuslimtifyError gps_error; // the last failed GPS switch-on, MUSLIMTIFY_OK when none
   bool *refresh_open;
+  bool busy; // a job runs: "Detect now" is disabled
 } LocationProps;
 // Edits the text fields and refresh_open in props, never the library.
 LocationEvent ui_location_card(const Theme *t, const LocationProps *p);
@@ -118,6 +123,7 @@ typedef struct {
   bool install;
   bool uninstall;
 } ServiceEvent;
-ServiceEvent ui_service_card(const Theme *t, const MuslimtifyDaemonStatus *status);
+// While busy, a job runs and both buttons are disabled.
+ServiceEvent ui_service_card(const Theme *t, const MuslimtifyDaemonStatus *status, bool busy);
 
 #endif

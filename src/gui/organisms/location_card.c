@@ -116,7 +116,9 @@ LocationEvent ui_location_card(const Theme *t, const LocationProps *p) {
       ev.save = ui_button(
           t, "loc.save", "Save location", (ButtonProps){.kind = BUTTON_PRIMARY, .disabled = !manual}
       );
-      ev.detect = ui_button(t, "loc.detect", "Detect now", (ButtonProps){.kind = BUTTON_OUTLINE});
+      ev.detect = ui_button(
+          t, "loc.detect", "Detect now", (ButtonProps){.kind = BUTTON_OUTLINE, .disabled = p->busy}
+      );
     }
   }
   return ev;

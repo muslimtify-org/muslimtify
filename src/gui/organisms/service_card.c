@@ -21,7 +21,7 @@ static void status_row(const Theme *t, const char *id, const char *label, bool o
   }
 }
 
-ServiceEvent ui_service_card(const Theme *t, const MuslimtifyDaemonStatus *status) {
+ServiceEvent ui_service_card(const Theme *t, const MuslimtifyDaemonStatus *status, bool busy) {
   ServiceEvent ev = {0};
   Column("svc", UI_CARD(t)) {
     Column("svc.status", .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_2}) {
@@ -30,15 +30,23 @@ ServiceEvent ui_service_card(const Theme *t, const MuslimtifyDaemonStatus *statu
       status_row(t, "svc.running", "Running now", status->running);
     }
     Row("svc.actions", .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_2}) {
-      ev.install =
-          status->installed
-              ? ui_button(t, "svc.install", "Reinstall", (ButtonProps){.kind = BUTTON_OUTLINE})
-              : ui_button(t, "svc.install", "Install", (ButtonProps){.kind = BUTTON_PRIMARY});
+      ev.install = status->installed ? ui_button(
+                                           t,
+                                           "svc.install",
+                                           "Reinstall",
+                                           (ButtonProps){.kind = BUTTON_OUTLINE, .disabled = busy}
+                                       )
+                                     : ui_button(
+                                           t,
+                                           "svc.install",
+                                           "Install",
+                                           (ButtonProps){.kind = BUTTON_PRIMARY, .disabled = busy}
+                                       );
       ev.uninstall = ui_button(
           t,
           "svc.uninstall",
           "Uninstall",
-          (ButtonProps){.kind = BUTTON_DANGER, .disabled = !status->installed}
+          (ButtonProps){.kind = BUTTON_DANGER, .disabled = busy || !status->installed}
       );
     }
     ui_text(t, "Settings are saved in", (TextProps){.role = TEXT_CAPTION, .alpha = 0.6f});

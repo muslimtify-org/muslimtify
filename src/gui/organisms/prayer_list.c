@@ -81,7 +81,7 @@ static void prayer_row(
 
 PrayerListEvent ui_prayer_list(
     const Theme *t, const MuslimtifyDay *day, const MuslimtifyNext *next, int time_format,
-    bool adhan_playing
+    bool busy, bool adhan_playing
 ) {
   PrayerListEvent ev = {0};
   time_t now = time(NULL);
@@ -109,7 +109,7 @@ PrayerListEvent ui_prayer_list(
           t,
           "prayers.test",
           "Send test notification",
-          (ButtonProps){.kind = BUTTON_PRIMARY, .fill_width = true}
+          (ButtonProps){.kind = BUTTON_PRIMARY, .fill_width = true, .disabled = busy}
       );
       if (adhan_playing) {
         ev.stop_adhan = ui_button(
@@ -123,7 +123,7 @@ PrayerListEvent ui_prayer_list(
             t,
             "prayers.test_adhan",
             "Test with adhan",
-            (ButtonProps){.kind = BUTTON_OUTLINE, .fill_width = true}
+            (ButtonProps){.kind = BUTTON_OUTLINE, .fill_width = true, .disabled = busy}
         );
       }
     }

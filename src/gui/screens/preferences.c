@@ -109,7 +109,9 @@ static LocationMode location_mode(const AppState *s) {
 }
 
 static void on_location(AppState *s, LocationEvent ev) {
-  if (ev.mode >= 0 && ev.mode != (int)location_mode(s)) {
+  // The segmented control has no disabled state. A switch while a job runs is dropped, since the
+  // job's result would overwrite it.
+  if (ev.mode >= 0 && ev.mode != (int)location_mode(s) && s->busy == BUSY_NONE) {
     s->gps_error = MUSLIMTIFY_OK;
     s->location_manual = ev.mode == LOCATION_MANUAL;
     if (ev.mode == LOCATION_GPS) {
@@ -189,7 +191,12 @@ static void section(AppState *s, const Theme *t, int i) {
     );
     break;
   case 1:
-    on_sound(s, ui_sound_card(t, &s->notification, &s->adhan_file, app_adhan_playing(s)));
+    on_sound(
+        s,
+        ui_sound_card(
+            t, &s->notification, &s->adhan_file, s->busy != BUSY_NONE, app_adhan_playing(s)
+        )
+    );
     break;
   case 2:
     on_location(
@@ -206,6 +213,7 @@ static void section(AppState *s, const Theme *t, int i) {
                 .lon = &s->lon,
                 .gps_error = s->gps_error,
                 .refresh_open = &s->refresh_open,
+                .busy = s->busy != BUSY_NONE,
             }
         )
     );
@@ -216,7 +224,7 @@ static void section(AppState *s, const Theme *t, int i) {
     );
     break;
   case 4: {
-    ServiceEvent ev = ui_service_card(t, &s->daemon);
+    ServiceEvent ev = ui_service_card(t, &s->daemon, s->busy != BUSY_NONE);
     if (ev.install) {
       app_queue(s, BUSY_DAEMON_INSTALL);
     } else if (ev.uninstall) {
