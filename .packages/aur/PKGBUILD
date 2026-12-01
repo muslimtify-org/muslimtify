@@ -10,7 +10,7 @@ license=('GPL-3.0-only')
 makedepends=('cmake' 'pkgconf' 'libnotify' 'curl' 'libx11' 'libxrandr' 'libxinerama'
              'libxcursor' 'libxi' 'mesa' 'glu')
 source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('7db3e29989051463a9e43499dc350fe65d5aaf4c9d19e9e2ae437842ed08db9a')
+sha256sums=('fb41f7260bd535f3e4e26b221479537e9ca0564818e524abe4d04b90d8c914a0')
 
 build() {
     cmake -B build -S "$pkgbase-$pkgver" \
