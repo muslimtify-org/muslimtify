@@ -102,7 +102,7 @@ fi
 
 # -- step 2: remove binary and icons ------------------------------------------
 
-step 2 "Removing binary, adhan and icons from $INSTALL_PREFIX..."
+step 2 "Removing binaries, adhan, fonts and icons from $INSTALL_PREFIX..."
 
 BINARY="$INSTALL_PREFIX/bin/muslimtify"
 if [ -f "$BINARY" ]; then
@@ -112,12 +112,15 @@ else
     skip "binary not found at $BINARY"
 fi
 
-for icon in \
+for file in \
+    "$INSTALL_PREFIX/bin/muslimtify-gui" \
+    "$INSTALL_PREFIX/share/applications/muslimtify.desktop" \
+    "$INSTALL_PREFIX/share/muslimtify/muslimtify.png" \
     "$INSTALL_PREFIX/share/icons/hicolor/128x128/apps/muslimtify.png" \
     "$INSTALL_PREFIX/share/pixmaps/muslimtify.png"; do
-    if [ -f "$icon" ]; then
-        rm "$icon"
-        ok "Removed $icon"
+    if [ -f "$file" ]; then
+        rm "$file"
+        ok "Removed $file"
     fi
 done
 
@@ -125,6 +128,10 @@ DATA_DIR="$INSTALL_PREFIX/share/muslimtify"
 if [ -f "$DATA_DIR/adhan.mp3" ]; then
     rm "$DATA_DIR/adhan.mp3"
     ok "Removed $DATA_DIR/adhan.mp3"
+fi
+if [ -d "$DATA_DIR/fonts" ]; then
+    rm -r "$DATA_DIR/fonts"
+    ok "Removed $DATA_DIR/fonts"
 fi
 if [ -d "$DATA_DIR" ] && [ -z "$(ls -A "$DATA_DIR")" ]; then
     rmdir "$DATA_DIR"
@@ -183,11 +190,13 @@ Manual uninstall reference (if you prefer doing it yourself):
   sudo rm -f /usr/local/lib/systemd/user/muslimtify.service
   systemctl --user daemon-reload
 
-  # 3. Remove the binary (requires sudo)
-  sudo rm -f /usr/local/bin/muslimtify
+  # 3. Remove the binaries (requires sudo)
+  sudo rm -f /usr/local/bin/muslimtify /usr/local/bin/muslimtify-gui
 
-  # 4. Remove the adhan and icons (requires sudo)
-  sudo rm -f /usr/local/share/muslimtify/adhan.mp3
+  # 4. Remove the adhan, the app's fonts and icons (requires sudo)
+  sudo rm -f /usr/local/share/muslimtify/adhan.mp3 /usr/local/share/muslimtify/muslimtify.png
+  sudo rm -rf /usr/local/share/muslimtify/fonts
+  sudo rm -f /usr/local/share/applications/muslimtify.desktop
   sudo rmdir /usr/local/share/muslimtify
   sudo rm -f /usr/local/share/icons/hicolor/128x128/apps/muslimtify.png
   sudo rm -f /usr/local/share/pixmaps/muslimtify.png

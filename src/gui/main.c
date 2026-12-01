@@ -96,6 +96,8 @@ int main(int argc, char **argv) {
     }
   }
 
+  // raylib logs every texture and shader at INFO. Keep stderr for what needs attention.
+  SetTraceLogLevel(LOG_WARNING);
   CC_SetWindow(WINDOW_W, WINDOW_H, "Muslimtify");
   CC_SetWindowFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
   CC_Init();

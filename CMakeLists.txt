@@ -92,7 +92,12 @@ endif()
 
 # -- GUI option ---------------------------------------------------------------
 
-option(BUILD_GUI "Build the graphical frontend" ON)
+# The GUI ships on Linux first. On Windows it is opt-in until it is tested there.
+if(WIN32)
+    option(BUILD_GUI "Build the graphical frontend" OFF)
+else()
+    option(BUILD_GUI "Build the graphical frontend" ON)
+endif()
 
 # -- Generated version header -------------------------------------------------
 

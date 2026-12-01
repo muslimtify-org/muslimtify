@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=Muslimtify
+GenericName=Prayer Times
+Comment=Prayer times and reminders for the five daily prayers
+Exec=muslimtify-gui
+Icon=muslimtify
+Terminal=false
+Categories=Utility;
+Keywords=prayer;salah;salat;adhan;azan;islam;muslim;
+StartupWMClass=Muslimtify

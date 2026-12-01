@@ -5,11 +5,29 @@
 set(CCOMPOSE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
+# ccompose v0.1.9 and the raylib 5.5 it builds on are vendored, so the GUI builds
+# offline, as the Debian PPA and Fedora COPR builders require. raylib always comes
+# from vendor/, never from a system install of another version.
+set(FETCHCONTENT_SOURCE_DIR_CCOMPOSE ${PROJECT_SOURCE_DIR}/vendor/ccompose
+    CACHE PATH "" FORCE)
+set(FETCHCONTENT_SOURCE_DIR_RAYLIB ${PROJECT_SOURCE_DIR}/vendor/raylib
+    CACHE PATH "" FORCE)
+set(CMAKE_DISABLE_FIND_PACKAGE_raylib ON)
+# Both are linked into muslimtify-gui and never installed, so they must be static
+# even where the distro builds with -DBUILD_SHARED_LIBS=ON, as Fedora's %cmake does.
+set(BUILD_SHARED_LIBS OFF)
+# raylib asks for CMake 3.5, whose option() would drop the variable above for the
+# cache entry. Policy CMP0077 NEW makes its option() respect it.
+set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
 FetchContent_Declare(ccompose
     GIT_REPOSITORY https://github.com/rizukirr/ccompose.git
     GIT_TAG v0.1.9
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(ccompose)
+# raylib installs its headers, static library and CMake package. The GUI links it
+# statically, so none of that belongs in an install. An EXCLUDE_FROM_ALL directory
+# keeps its install rules out, and raylib still builds as a dependency.
+set_property(DIRECTORY ${FETCHCONTENT_SOURCE_DIR_RAYLIB} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
 add_library(muslimtify_gui_lib OBJECT
     tokens/palette.c
@@ -92,14 +110,23 @@ else()
         ${LIBCURL_LIBRARIES} m)
 endif()
 
-install(TARGETS muslimtify-gui DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS muslimtify-gui DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT gui)
+
+# Everything the GUI installs is in the gui component, so packages can split it
+# off: cmake --install build --component gui.
 
 # fonts.c looks these up under <prefix>/share/muslimtify/fonts.
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/assets/fonts/
     DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/fonts
+    COMPONENT gui
     FILES_MATCHING PATTERN "*.ttf"
     PATTERN "OFL.txt")
 
 # topbar.c looks the icon up under <prefix>/share/muslimtify.
 install(FILES ${PROJECT_SOURCE_DIR}/assets/muslimtify.png
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify)
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify COMPONENT gui)
+
+# The app launcher entry: users see "Muslimtify", backed by muslimtify-gui. The
+# icon it names is installed by the top-level CMakeLists.txt.
+install(FILES ${PROJECT_SOURCE_DIR}/assets/desktop/muslimtify.desktop
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/applications COMPONENT gui)
