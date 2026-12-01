@@ -4,22 +4,22 @@ Written on 2026-12-01 at the end of a Linux session, for an agent continuing on 
 
 ## Where things stand
 
-The desktop app, `muslimtify-gui` (`src/gui/`, built on ccompose and raylib), shipped on Linux in v0.5.0. The goal now is Windows: first the app inside the existing Inno Setup installer, then an MSIX for the Microsoft Store. On Windows the app must not be a separate download. The CLI, the background service and the app ship together.
+The desktop app, `muslimtify-gui` (`src/gui/`, built on ccompose and raylib), is ready on Linux but not released. The goal now is Windows: first the app inside the existing Inno Setup installer, then an MSIX for the Microsoft Store. On Windows the app must not be a separate download. The CLI, the background service and the app ship together.
 
 | Branch | State |
 |---|---|
 | `main` | v0.4.5. |
-| `chore/release-0.5.0` | PR #112, open, CI green. Adds the GUI, vendors ccompose and raylib, splits the Linux packages, bumps to 0.5.0. Merge with a merge commit or a rebase, not a squash, so the `v0.5.0` tag's commit lands on `main`. |
-| `feat/windows-gui` | Stacked on `chore/release-0.5.0`. The Windows app work below plus this file. Pushed only if the maintainer pushed it before you started. |
-| `muslimtify-gui` | The maintainer's long-lived GUI branch, already contained in `chore/release-0.5.0`. |
+| `muslimtify-gui` | Everything below: the GUI, vendored ccompose and raylib, the Linux package split, the 0.5.0 bump, the Windows app work and this file. Work on Windows from here. |
 
-The v0.5.0 GitHub release and its tag may have been deleted at the end of the Linux session. Check with `gh release view v0.5.0` and ask the maintainer before re-tagging.
+PR #112 proposed the Linux part as 0.5.0 and was closed, to come back once Windows is ready. Open a new PR from `muslimtify-gui` into `main` then.
+
+The v0.5.0 GitHub release and its tag were deleted, so v0.4.5 is the latest release. The AUR checksum committed for v0.5.0 is for that deleted tarball: rerun `./.packages/refresh-aur-hash.sh` after the next tag is on GitHub.
 
 The AUR is a separate repo, `~/Projects/muslimtify-aur` on the Linux machine, with the 0.5.0 split `PKGBUILD` uncommitted and not pushed. It does not concern Windows.
 
-## Done on `feat/windows-gui`, not yet tested on Windows
+## Done on `muslimtify-gui`, not yet tested on Windows
 
-Three commits on top of `chore/release-0.5.0`:
+The three Windows commits:
 
 - `6726df3 feat(gui): build the desktop app on Windows`
   - `BUILD_GUI` is now ON on every platform (`CMakeLists.txt`).
