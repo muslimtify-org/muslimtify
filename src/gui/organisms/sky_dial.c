@@ -3,6 +3,7 @@
 #include "atoms/atoms.h"
 #include "organisms/sky_dial_shader.h"
 #include "tokens/palette.h"
+#include "tokens/tokens.h"
 #include <ccompose.h>
 #include <math.h>
 #include <raylib.h>
@@ -304,6 +305,36 @@ static Vector2 dial_dir(float minutes) {
   return (Vector2){cosf(a), sinf(a)};
 }
 
+// Labels of prayers close in time, such as Maghrib and Isha on a small dial, would overlap. Each
+// overlapping pair moves apart, half each, along the axis that needs the shorter move.
+static void separate_labels(const SkyDialInput *in, float w, const float h[PRAYERS], Vector2 at[]) {
+  const float gap = (float)SPACE_1;
+  for (int pass = 0; pass < 4; pass++) {
+    for (int i = 0; i < PRAYERS; i++) {
+      for (int j = 0; j < i; j++) {
+        if (in->prayer_minutes[i] < 0 || in->prayer_minutes[j] < 0) {
+          continue;
+        }
+        float dx = at[i].x - at[j].x, dy = at[i].y - at[j].y;
+        float ox = w + gap - fabsf(dx);
+        float oy = (dy >= 0 ? h[j] : h[i]) + gap - fabsf(dy);
+        if (ox <= 0 || oy <= 0) {
+          continue;
+        }
+        if (ox < oy) {
+          float push = (dx >= 0 ? ox : -ox) / 2;
+          at[i].x += push;
+          at[j].x -= push;
+        } else {
+          float push = (dy >= 0 ? oy : -oy) / 2;
+          at[i].y += push;
+          at[j].y -= push;
+        }
+      }
+    }
+  }
+}
+
 int ui_sky_dial(
     const Theme *t, const char *id, float size, const SkyDialInput *in, const char *const labels[5],
     const char *const times[5], const char *const rules[5]
@@ -321,6 +352,16 @@ int ui_sky_dial(
   float label_w = LABEL_W * k, label_h = LABEL_H * k;
   float label_r = size / 2 + LABEL_OUT * k;
   uint16_t mx = (uint16_t)margin_x(t), my = (uint16_t)margin_y(t);
+  Vector2 at[PRAYERS];
+  float h[PRAYERS];
+  for (int i = 0; i < PRAYERS; i++) {
+    Vector2 d = dial_dir((float)in->prayer_minutes[i]);
+    at[i] = (Vector2){size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h};
+    // Last frame's height. Three lines on the first frame.
+    CC_ElementData last = CC_ElementDataOf(ui_id(id, "label", i));
+    h[i] = last.found ? last.boundingBox.height : 2 * label_h;
+  }
+  separate_labels(in, label_w, h, at);
   // The ring, the meteor and the galaxy behind them are painted by the window's sky backdrop,
   // centred on this box. The box only reserves the space and carries the labels.
   Column(ui_id(id, "frame", -1), .layout = {.padding = {mx, mx, my, my}}) {
@@ -331,7 +372,6 @@ int ui_sky_dial(
         }
         bool next = i == in->next;
         float alpha = in->prayer_minutes[i] < frame.now_min && !next ? 0.6f : 1.0f;
-        Vector2 d = dial_dir((float)in->prayer_minutes[i]);
         const char *label_id = CC_StrIntern(ui_id(id, "label", i)).chars;
         if (CC_Clicked(label_id)) {
           clicked = i;
@@ -342,8 +382,7 @@ int ui_sky_dial(
             .layout = {.sizing = {Fixed(label_w), Fit()}, .childAlignment = {.x = AlignXCenter()}},
             .floating = {
                 .attachTo = CC_ATTACH_TO_PARENT,
-                .offset =
-                    {size / 2 + d.x * label_r - label_w / 2, size / 2 + d.y * label_r - label_h},
+                .offset = {at[i].x, at[i].y},
                 .pointerCaptureMode = CC_POINTER_CAPTURE_MODE_CAPTURE
             }
         ) {
