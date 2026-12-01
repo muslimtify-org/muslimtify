@@ -3,6 +3,9 @@ name: Release
 on:
   push:
     tags: ['v*']
+  # Run by hand from a branch to get the tarballs and installers as workflow
+  # artifacts, to test before tagging. Only a tag publishes a release.
+  workflow_dispatch:
 
 # Least privilege by default; only the publish job is granted write below.
 permissions:
@@ -23,7 +26,12 @@ jobs:
 
       - name: Resolve version
         id: ver
-        run: echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+        run: |
+          if [ "$GITHUB_REF_TYPE" = tag ]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          else
+            echo "version=$(grep -oP 'project\(muslimtify VERSION \K[0-9.]+' CMakeLists.txt)" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Install dependencies
         run: |
@@ -69,7 +77,13 @@ jobs:
       - name: Resolve version
         id: ver
         shell: pwsh
-        run: "echo \"version=$($env:GITHUB_REF_NAME.TrimStart('v'))\" >> $env:GITHUB_OUTPUT"
+        run: |
+          if ($env:GITHUB_REF_TYPE -eq 'tag') {
+            $v = $env:GITHUB_REF_NAME.TrimStart('v')
+          } else {
+            $v = (Select-String -Path CMakeLists.txt -Pattern 'project\(muslimtify VERSION ([0-9.]+)').Matches[0].Groups[1].Value
+          }
+          "version=$v" >> $env:GITHUB_OUTPUT
 
       - name: Configure
         run: cmake -B build -A ${{ matrix.cmakeArch }} -DCMAKE_BUILD_TYPE=Release -DBUILD_TESTING=OFF
@@ -99,6 +113,7 @@ jobs:
   release:
     name: Publish release
     needs: [linux, windows]
+    if: github.ref_type == 'tag'
     runs-on: ubuntu-latest
     permissions:
       contents: write   # required to upload assets to the GitHub Release
