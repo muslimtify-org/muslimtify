@@ -111,7 +111,7 @@ bool sky_dial_init(void) {
       .width = 1,
       .height = 1,
       .mipmaps = 1,
-      .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8
+      .format = PIXELFORMAT_UNCOMPRESSED_R8G8B8A8,
   };
   ready = shader.id != rlGetShaderIdDefault() && white.id != 0;
   for (size_t i = 0; i < U_COUNT; i++) {
@@ -187,7 +187,7 @@ static void birds_step(CC_BoundingBox bb, Vector2 mouse, float min_y, float out[
           fmaxf(bb.height * 0.22f, min_y + BIRD_MARGIN) + 0.03f * bb.height * (float)(i % 3),
           40.0f,
           0.0f,
-          0.9f * (float)i
+          0.9f * (float)i,
       };
     }
     last_mouse = mouse;
