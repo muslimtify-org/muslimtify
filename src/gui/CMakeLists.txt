@@ -69,11 +69,14 @@ muslimtify_set_target_defaults(muslimtify_gui_lib)
 target_include_directories(muslimtify_gui_lib PUBLIC
     ${CMAKE_CURRENT_SOURCE_DIR})
 
-get_target_property(_ccompose_inc ccompose INTERFACE_INCLUDE_DIRECTORIES)
-if(_ccompose_inc)
-    target_include_directories(muslimtify_gui_lib SYSTEM PUBLIC
-        ${_ccompose_inc})
-endif()
+# The OBJECT library links neither, so it takes their headers by hand. raylib's
+# are needed for rlgl.h, and must come before a system raylib of another version.
+foreach(_dep ccompose raylib)
+    get_target_property(_dep_inc ${_dep} INTERFACE_INCLUDE_DIRECTORIES)
+    if(_dep_inc)
+        target_include_directories(muslimtify_gui_lib SYSTEM PUBLIC ${_dep_inc})
+    endif()
+endforeach()
 
 add_executable(muslimtify-gui main.c)
 muslimtify_set_target_defaults(muslimtify-gui)
