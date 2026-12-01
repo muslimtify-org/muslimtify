@@ -65,6 +65,8 @@ apt-get install -y --no-install-recommends \
     pkg-config \
     libnotify-dev \
     libcurl4-openssl-dev \
+    libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev \
+    libgl-dev libglu1-mesa-dev \
     devscripts \
     fakeroot \
     lsb-release
@@ -74,7 +76,7 @@ cd /tmp
 rm -rf ${PKG_NAME}-build
 # Drop stale build outputs from previous runs (chroot /tmp persists across builds),
 # otherwise the copy-back below re-copies every version ever built here.
-rm -f ${PKG_NAME}_*
+rm -f ${PKG_NAME}_* ${PKG_NAME}-gui_*
 cp -a /build ${PKG_NAME}-build
 cd ${PKG_NAME}-build
 
@@ -97,15 +99,15 @@ fi
 
 # Refresh output dir: prune all old muslimtify artifacts, then copy back only
 # this build's version (PKG_VERSION) so the directory holds just the latest.
-rm -f /build/.packages/debian/${PKG_NAME}_*.deb \
+rm -f /build/.packages/debian/${PKG_NAME}_*.deb /build/.packages/debian/${PKG_NAME}-gui_*.deb \
       /build/.packages/debian/${PKG_NAME}_*.buildinfo \
       /build/.packages/debian/${PKG_NAME}_*.changes
-cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb /build/.packages/debian/
+cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb /tmp/${PKG_NAME}-gui_${PKG_VERSION}-*.deb /build/.packages/debian/
 cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.buildinfo /build/.packages/debian/ 2>/dev/null || true
 cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.changes /build/.packages/debian/ 2>/dev/null || true
 
 echo '==> Build complete!'
-ls -lh /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb
+ls -lh /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb /tmp/${PKG_NAME}-gui_${PKG_VERSION}-*.deb
 " 2>&1 | tee "$LOG_FILE"
 build_status=${PIPESTATUS[0]}
 set -e

@@ -8,14 +8,40 @@ Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  cmake >= 3.22
 BuildRequires:  gcc
+# raylib's CMake project enables C++, though it compiles only C.
+BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(libnotify)
 BuildRequires:  pkgconfig(libcurl)
+BuildRequires:  pkgconfig(x11)
+BuildRequires:  pkgconfig(xrandr)
+BuildRequires:  pkgconfig(xinerama)
+BuildRequires:  pkgconfig(xcursor)
+BuildRequires:  pkgconfig(xi)
+BuildRequires:  pkgconfig(gl)
+BuildRequires:  pkgconfig(glu)
+BuildRequires:  desktop-file-utils
 
 Requires:       libnotify
 Requires:       libcurl
 
 %description
 A daily prayer notification daemon for Muslims on Windows and Linux, supporting 21 global standard calculation methods, all madzhab, all country.
+
+%package gui
+Summary:        Desktop app for Muslimtify
+Requires:       %{name}%{?_isa} = %{version}-%{release}
+# raylib's GLFW loads the X11 libraries at run time, so rpm does not find them in the binary.
+Requires:       libX11
+Requires:       libXrandr
+Requires:       libXinerama
+Requires:       libXcursor
+Requires:       libXi
+# ccompose and raylib are compiled in from vendor/.
+Provides:       bundled(ccompose) = 0.1.9
+Provides:       bundled(raylib) = 5.5
+
+%description gui
+Today's prayers on a sky dial, the week ahead and every Muslimtify setting in one window. It reads and writes the same configuration as the muslimtify command and its daemon.
 
 %prep
 %autosetup -n %{name}-%{version}
@@ -26,6 +52,9 @@ A daily prayer notification daemon for Muslims on Windows and Linux, supporting 
 
 %install
 %cmake_install
+
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/muslimtify.desktop
 
 %post
 if [ -n "$SUDO_USER" ] && [ "$SUDO_USER" != "root" ]; then
@@ -46,6 +75,13 @@ fi
 %{_datadir}/icons/hicolor/128x128/apps/muslimtify.png
 %{_datadir}/pixmaps/muslimtify.png
 %{_prefix}/lib/systemd/user/muslimtify.service
+
+%files gui
+%license LICENSE assets/fonts/manrope/OFL.txt
+%{_bindir}/muslimtify-gui
+%{_datadir}/applications/muslimtify.desktop
+%{_datadir}/muslimtify/muslimtify.png
+%{_datadir}/muslimtify/fonts/
 
 %changelog
 * Tue Nov 10 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.4.5-1

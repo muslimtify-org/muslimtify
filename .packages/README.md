@@ -2,19 +2,23 @@
 
 This directory contains packaging configurations for distributing muslimtify
 across Linux distributions and Windows. Each subdirectory targets a different
-package manager and build service:
+package manager and build service. On Linux each one builds two packages from
+one source: `muslimtify` (CLI and daemon) and `muslimtify-gui` (the desktop app,
+which depends on the first). They split the install with CMake components:
+`--component gui` is the app and `--component Unspecified` is the rest. Windows
+ships the CLI and service only for now.
 
 | Directory | Target platform     | Package format | Build service       | User installs with |
 |-----------|---------------------|----------------|---------------------|--------------------|
-| `aur/`    | Arch Linux, Manjaro | PKGBUILD       | AUR (user-built)    | `yay -S muslimtify` |
-| `debian/` | Ubuntu, Debian      | `.deb`         | Launchpad PPA       | `apt install muslimtify` |
-| `fedora/` | Fedora, RHEL, CentOS| `.rpm`         | Fedora COPR         | `dnf install muslimtify` |
+| `aur/`    | Arch Linux, Manjaro | PKGBUILD       | AUR (user-built)    | `yay -S muslimtify muslimtify-gui` |
+| `debian/` | Ubuntu, Debian      | `.deb`         | Launchpad PPA       | `apt install muslimtify muslimtify-gui` |
+| `fedora/` | Fedora, RHEL, CentOS| `.rpm`         | Fedora COPR         | `dnf install muslimtify muslimtify-gui` |
 | `winget/` | Windows 10+         | Inno Setup     | GitHub Releases     | `winget install rizukirr.muslimtify` |
 
 ```
 .packages/
 ├── aur/                    # Arch Linux (AUR)
-│   ├── PKGBUILD            # Package recipe — defines version, deps, build steps
+│   ├── PKGBUILD            # Split recipe: muslimtify and muslimtify-gui from one build
 │   ├── .SRCINFO            # Metadata parsed by the AUR web interface (auto-generated)
 │   └── muslimtify.install  # Post-install/upgrade/remove hook messages
 │
@@ -24,7 +28,9 @@ package manager and build service:
 │   │   ├── rules           # Build recipe (dh + cmake override)
 │   │   ├── changelog       # Version history — drives the package version
 │   │   ├── copyright       # License info in Debian machine-readable format
-│   │   ├── postinst        # Post-install script (prints daemon setup message)
+│   │   ├── muslimtify.install      # Files of the muslimtify package
+│   │   ├── muslimtify-gui.install  # Files of the muslimtify-gui package
+│   │   ├── muslimtify.postinst     # Post-install script (prints daemon setup message)
 │   │   └── source/format   # Source package format (3.0 quilt)
 │   ├── build.sh            # Build .deb binary locally in a debootstrap chroot
 │   └── upload-ppa.sh       # Build source package, GPG-sign, upload to Launchpad
