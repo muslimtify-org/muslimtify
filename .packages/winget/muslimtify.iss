@@ -11,6 +11,8 @@
 #define MyAppPublisher "rizukirr"
 #define MyAppURL "https://github.com/muslimtify-org/muslimtify"
 #define MyAppExeName "muslimtify.exe"
+; The desktop app, which the Start menu opens.
+#define MyGuiExeName "muslimtify-gui.exe"
 #define StagingDir "..\..\installer\staging"
 
 [Setup]
@@ -46,12 +48,16 @@ Name: "english"; MessagesFile: "compiler:Default.isl"
 [Files]
 Source: "{#StagingDir}\bin\muslimtify.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#StagingDir}\bin\muslimtify-service.exe"; DestDir: "{app}\bin"; Flags: ignoreversion
+Source: "{#StagingDir}\bin\{#MyGuiExeName}"; DestDir: "{app}\bin"; Flags: ignoreversion
 Source: "{#StagingDir}\bin\*.dll"; DestDir: "{app}\bin"; Flags: ignoreversion skipifsourcedoesntexist
 Source: "{#StagingDir}\share\icons\muslimtify.ico"; DestDir: "{app}\share\icons"; Flags: ignoreversion
 Source: "{#StagingDir}\share\muslimtify\adhan.mp3"; DestDir: "{app}\share\muslimtify"; Flags: ignoreversion
+; The app finds these under bin\..\share\muslimtify.
+Source: "{#StagingDir}\share\muslimtify\muslimtify.png"; DestDir: "{app}\share\muslimtify"; Flags: ignoreversion
+Source: "{#StagingDir}\share\muslimtify\fonts\*"; DestDir: "{app}\share\muslimtify\fonts"; Flags: ignoreversion recursesubdirs
 
 [Icons]
-Name: "{userstartmenu}\{#MyAppName}"; Filename: "{app}\bin\{#MyAppExeName}"; \
+Name: "{userstartmenu}\{#MyAppName}"; Filename: "{app}\bin\{#MyGuiExeName}"; \
   IconFilename: "{app}\share\icons\muslimtify.ico"; \
   AppUserModelID: "{#MyAppName}"
 
@@ -65,6 +71,9 @@ Root: HKCU; Subkey: "Environment"; ValueType: expandsz; ValueName: "Path"; \
 ; runtime dependency must never hang unattended installs (winget validation).
 Filename: "{app}\bin\{#MyAppExeName}"; Parameters: "daemon install"; \
   StatusMsg: "Registering scheduled task..."; Flags: runhidden nowait
+; Offered on the last page of an interactive install, skipped by a silent one.
+Filename: "{app}\bin\{#MyGuiExeName}"; Description: "Open {#MyAppName}"; \
+  Flags: nowait postinstall skipifsilent
 
 [UninstallRun]
 Filename: "{app}\bin\{#MyAppExeName}"; Parameters: "daemon uninstall"; \

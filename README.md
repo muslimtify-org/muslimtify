@@ -18,8 +18,7 @@ Muslimtify supports **21 international calculation methods** including MWL, ISNA
 > - ~Add custom adzan sound notifications~
 > - ~Re-design command-line (BREAKING CHANGES)~
 > - ~Add read lat/long from user GPS~
-> - ~Add a desktop app (Linux)~
-> - Desktop app on Windows
+> - ~Add a desktop app~
 > - Distribute to Flatpak
 > - MacOS support (if devices is available)
 > - Wearable Device support
@@ -193,8 +192,8 @@ in the other, and the daemon picks it up. Its own preferences, the light or dark
 theme and the text size, live in `gui.json` next to `config.json`. `Ctrl` `+`
 and `Ctrl` `-` change the text size, and `Ctrl` `0` resets it.
 
-The desktop app is on Linux for now. On Windows, Muslimtify is still the CLI and
-the background service.
+On Windows the app comes in the same installer as the CLI and the background
+service, and the Start menu's **Muslimtify** entry opens it.
 
 ## Post Installation
 Run `muslimtify daemon status` to check if Muslimtify is registered with systemd. If no status is found, run `muslimtify daemon install` to register the service and ensure it runs as expected.

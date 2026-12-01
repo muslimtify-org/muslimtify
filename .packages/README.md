@@ -6,7 +6,8 @@ package manager and build service. On Linux each one builds two packages from
 one source: `muslimtify` (CLI and daemon) and `muslimtify-gui` (the desktop app,
 which depends on the first). They split the install with CMake components:
 `--component gui` is the app and `--component Unspecified` is the rest. Windows
-ships the CLI and service only for now.
+has one installer: the CLI, the service and the desktop app together, and the
+Start menu shortcut opens the app.
 
 | Directory | Target platform     | Package format | Build service       | User installs with |
 |-----------|---------------------|----------------|---------------------|--------------------|
