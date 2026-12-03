@@ -10,8 +10,7 @@
 
 enum {
   DATE_FIELD_W = 130,
-  TABLE_DAY_W = 130,
-  TABLE_DAY_NUMBER_W = 64,
+  TABLE_DAY_W = 64,
   TABLE_CELL_W = 100,
   GRID_PRAYER_W = 110,
   GRID_DAY_W = 90,
@@ -226,8 +225,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
   CC_ScrollUpdate(&table_scroll, "week.rows", .vertical = true, .wheel = true, .drag = true);
   Column("week.table", .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_2}) {
     Row("week.thead", .layout = {.sizing = {Grow(), Fit()}, .padding = PadSymmetric(SPACE_4, 0)}) {
-      float day_w = s->range_mode == RANGE_MONTH ? TABLE_DAY_NUMBER_W : TABLE_DAY_W;
-      table_cell(t, "week.th.day", day_w, "DAY", (TextProps){.role = TEXT_EYEBROW});
+      table_cell(t, "week.th.day", TABLE_DAY_W, "DAY", (TextProps){.role = TEXT_EYEBROW});
       for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
         char name[16];
         snprintf(name, sizeof name, "%s", muslimtify_prayer_name((MuslimtifyPrayerType)i));
@@ -242,20 +240,35 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
     Column(
         "week.rows", .clip = ClipY(table_scroll.offset), .layout = {.sizing = {Grow(), Grow()}}
     ) {
+      bool years = s->range[0].year != s->range[s->range_count - 1].year;
       for (size_t r = 0; r < s->range_count; r++) {
         const MuslimtifyDay *d = &s->range[r];
         bool today = is_today(d, now);
         CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
-        char id[32], name[16], date[16];
-        char label[sizeof name + sizeof date];
+        char id[32], label[8];
         snprintf(id, sizeof id, "week.row%zu", r);
-        // A month's rows are numbered by day. A custom range can cross months, so its rows
-        // keep the weekday and the date.
-        if (s->range_mode == RANGE_MONTH) {
-          snprintf(label, sizeof label, "%02d", d->day);
-        } else {
-          ui_week_day_text(d, name, sizeof name, date, sizeof date);
-          snprintf(label, sizeof label, "%s %s", name, date);
+        snprintf(label, sizeof label, "%02d", d->day);
+        // A custom range can cross months, so each month's days sit under its name. Month mode
+        // names its month in the pickers.
+        if (s->range_mode == RANGE_CUSTOM && (r == 0 || d->month != s->range[r - 1].month)) {
+          char month[24];
+          if (years) {
+            snprintf(month, sizeof month, "%s %d", MONTH_NAMES[d->month - 1], d->year);
+          } else {
+            snprintf(month, sizeof month, "%s", MONTH_NAMES[d->month - 1]);
+          }
+          Row(ui_id(id, "month", -1),
+              .layout = {
+                  .sizing = {Grow(), Fit()},
+                  .padding = {
+                      .left = SPACE_4,
+                      .right = SPACE_4,
+                      .top = r == 0 ? 0 : SPACE_6,
+                      .bottom = SPACE_2
+                  }
+              }) {
+            ui_text(t, month, (TextProps){.role = TEXT_HEADING});
+          }
         }
         Row(id,
             .layout =
@@ -268,7 +281,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
           table_cell(
               t,
               ui_id(id, "day", -1),
-              s->range_mode == RANGE_MONTH ? TABLE_DAY_NUMBER_W : TABLE_DAY_W,
+              TABLE_DAY_W,
               label,
               (TextProps){.role = TEXT_BODY_STRONG, .color = ink}
           );
