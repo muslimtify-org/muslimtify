@@ -111,7 +111,10 @@ function(muslimtify_set_target_defaults target)
         ${CMAKE_BINARY_DIR}/generated
     )
     if(MSVC)
-        target_compile_options(${target} PRIVATE /W4)
+        # /utf-8 reads the sources and stores string literals as UTF-8, as GCC
+        # and Clang do. Without it "»" is stored in the ANSI code page and
+        # raylib draws it as "?".
+        target_compile_options(${target} PRIVATE /W4 /utf-8)
         # The C runtime marks the standard string and file functions as unsafe
         # and recommends its own _s variants, which no other platform has.
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
