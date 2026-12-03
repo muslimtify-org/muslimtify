@@ -9,7 +9,7 @@
 #include <time.h>
 
 enum {
-  DATE_FIELD_W = 130,
+  DATE_FIELD_W = 140,
   TABLE_DAY_W = 64,
   TABLE_CELL_W = 100,
   GRID_PRAYER_W = 110,
@@ -48,11 +48,49 @@ static void seed_custom_range(AppState *s) {
   }
   const MuslimtifyDay *a = &s->range[0];
   const MuslimtifyDay *b = &s->range[s->range_count - 1];
-  char buf[16];
-  snprintf(buf, sizeof buf, "%04d-%02d-%02d", a->year, a->month, a->day);
-  CC_TextEditSet(&s->range_start, buf);
-  snprintf(buf, sizeof buf, "%04d-%02d-%02d", b->year, b->month, b->day);
-  CC_TextEditSet(&s->range_end, buf);
+  s->range_start = (UiDate){.year = a->year, .month = a->month, .day = a->day};
+  s->range_end = (UiDate){.year = b->year, .month = b->month, .day = b->day};
+}
+
+static long date_key(const UiDate *d) {
+  return (long)d->year * 10000 + d->month * 100 + d->day;
+}
+
+// The two date pickers. A pick shows the new range at once, and a start after the end, or an
+// end before the start, moves the other date with it.
+static void custom_dates(AppState *s, const Theme *t) {
+  bool start_was_open = s->start_picker.open;
+  bool end_was_open = s->end_picker.open;
+  bool picked = false;
+  Row("week.start.w", .layout = {.sizing = {Fixed(DATE_FIELD_W), Fit()}}) {
+    if (ui_date_picker(t, "week.start", &s->range_start, &s->start_picker)) {
+      picked = true;
+      if (date_key(&s->range_start) > date_key(&s->range_end)) {
+        s->range_end = s->range_start;
+      }
+    }
+  }
+  ui_text(t, "to", (TextProps){.role = TEXT_BODY, .alpha = 0.7f});
+  Row("week.end.w", .layout = {.sizing = {Fixed(DATE_FIELD_W), Fit()}}) {
+    if (ui_date_picker(t, "week.end", &s->range_end, &s->end_picker)) {
+      picked = true;
+      if (date_key(&s->range_end) < date_key(&s->range_start)) {
+        s->range_start = s->range_end;
+      }
+    }
+  }
+  if (s->start_picker.open && !start_was_open) {
+    s->end_picker.open = false;
+  }
+  if (s->end_picker.open && !end_was_open) {
+    s->start_picker.open = false;
+  }
+  if (picked) {
+    s->custom_page = 0;
+    table_scroll = (CC_Scroll){0};
+    app_refresh(s);
+    app_toast(s, s->range_error, NULL);
+  }
 }
 
 // The month Month mode shows: the picked one, or the current one before any pick.
@@ -124,20 +162,7 @@ static void week_controls(AppState *s, const Theme *t, const struct tm *now) {
       month_picker(s, t, now);
     }
     if (s->range_mode == RANGE_CUSTOM) {
-      int ev = 0;
-      Row("week.start.w", .layout = {.sizing = {Fixed(DATE_FIELD_W), Fit()}}) {
-        ev |= ui_text_field(t, "week.start", &s->range_start, "yyyy-mm-dd", true);
-      }
-      Row("week.end.w", .layout = {.sizing = {Fixed(DATE_FIELD_W), Fit()}}) {
-        ev |= ui_text_field(t, "week.end", &s->range_end, "yyyy-mm-dd", true);
-      }
-      bool apply = ui_button(t, "week.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT});
-      if (apply || (ev & CC_TEXT_INPUT_SUBMITTED) != 0) {
-        s->custom_page = 0;
-        table_scroll = (CC_Scroll){0};
-        app_refresh(s);
-        app_toast(s, s->range_error, NULL);
-      }
+      custom_dates(s, t);
     }
     Row("week.controls.gap", .layout = {.sizing = {Grow(), Fit()}}) {}
     int fmt = ui_segmented(t, "week.format", formats, 2, s->time_format == 12 ? 1 : 0, false);
@@ -359,7 +384,7 @@ void screen_week(AppState *s, const Theme *t) {
       Row("week.empty", .layout = {.sizing = {Grow(), Grow()}}) {
         ui_text(
             t,
-            s->location.is_set ? "Enter a valid date range." : "Set a location in Preferences.",
+            s->location.is_set ? "Pick a range of up to a year." : "Set a location in Preferences.",
             (TextProps){.role = TEXT_BODY}
         );
       }

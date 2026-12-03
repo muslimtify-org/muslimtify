@@ -139,13 +139,8 @@ static MuslimtifyError load_range(AppState *s) {
   int y1 = a.tm_year + 1900, m1 = a.tm_mon + 1, d1 = a.tm_mday;
   int y2 = b.tm_year + 1900, m2 = b.tm_mon + 1, d2 = b.tm_mday;
   if (s->range_mode == RANGE_CUSTOM) {
-    MuslimtifyError err = parse_date(s->range_start.text, &y1, &m1, &d1);
-    if (err == MUSLIMTIFY_OK) {
-      err = parse_date(s->range_end.text, &y2, &m2, &d2);
-    }
-    if (err != MUSLIMTIFY_OK) {
-      return err;
-    }
+    y1 = s->range_start.year, m1 = s->range_start.month, d1 = s->range_start.day;
+    y2 = s->range_end.year, m2 = s->range_end.month, d2 = s->range_end.day;
   }
   return muslimtify_range(
       s->mt, y1, m1, d1, y2, m2, d2, s->range, MUSLIMTIFY_MAX_RANGE_DAYS, &s->range_count

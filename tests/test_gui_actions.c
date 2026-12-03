@@ -162,10 +162,6 @@ static void test_settings(void) {
 }
 
 static void test_parse(void) {
-  int y, m, d;
-  check("date ok", is_ok(parse_date("2026-11-30", &y, &m, &d)) && y == 2026 && m == 11 && d == 30);
-  check("date short", !is_ok(parse_date("2026-1130", &y, &m, &d)));
-  check("date junk", !is_ok(parse_date("2026-11-30x", &y, &m, &d)));
   double v;
   check("double ok", is_ok(parse_double(" -6.5 ", &v)) && v < -6.4);
   check("double empty", !is_ok(parse_double("", &v)));

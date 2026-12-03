@@ -39,11 +39,3 @@ MuslimtifyError parse_double(const char *text, double *out) {
   *out = v;
   return MUSLIMTIFY_OK;
 }
-
-MuslimtifyError parse_date(const char *text, int *y, int *m, int *d) {
-  char extra;
-  if (!text || sscanf(text, "%4d-%2d-%2d%c", y, m, d, &extra) != 3) {
-    return MUSLIMTIFY_ERR_INVALID_DATE;
-  }
-  return MUSLIMTIFY_OK;
-}

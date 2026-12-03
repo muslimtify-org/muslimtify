@@ -23,6 +23,16 @@ int ui_dropdown(
     const Theme *t, const char *id, const char *label, const char *const *items, int count,
     int selected, bool *open
 );
+typedef struct {
+  int year, month, day;
+} UiDate;
+typedef struct {
+  bool open;
+  int year, month; // the month the calendar shows
+} DatePicker;
+// A field-looking button showing *value that opens a month calendar below it, Monday first.
+// Clicking a day sets *value and closes it, as does a click outside. Returns true on a pick.
+bool ui_date_picker(const Theme *t, const char *id, UiDate *value, DatePicker *p);
 // Floating on the root, bottom centre.
 void ui_toast(const Theme *t, const char *message, bool error);
 void ui_section_header(const Theme *t, const char *title, const char *subtitle);

@@ -68,6 +68,7 @@ add_library(muslimtify_gui_lib OBJECT
     molecules/field.c
     molecules/stepper.c
     molecules/dropdown.c
+    molecules/date_picker.c
     molecules/toast.c
     molecules/section_header.c
     organisms/sky_dial.c

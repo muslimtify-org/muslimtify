@@ -2,6 +2,7 @@
 #define MUSLIMTIFY_GUI_APP_H
 
 #include "core/gui_config.h"
+#include "molecules/molecules.h"
 #include "muslimtify.h"
 #include <ccompose.h>
 
@@ -34,11 +35,12 @@ typedef struct {
   MuslimtifyDay range[MUSLIMTIFY_MAX_RANGE_DAYS];
   size_t range_count;
   MuslimtifyError range_error; // why range is empty, shown as a toast only when the user applies it
-  CC_TextEdit range_start, range_end; // yyyy-mm-dd
-  int month_year, month_month;        // the month Month mode shows, 0 for the current one
-  bool month_open, year_open;         // its dropdowns
-  int custom_page;                    // the month of a custom range the table shows
-  bool custom_open;                   // its dropdown
+  UiDate range_start, range_end; // the custom range
+  DatePicker start_picker, end_picker;
+  int month_year, month_month; // the month Month mode shows, 0 for the current one
+  bool month_open, year_open;  // its dropdowns
+  int custom_page;             // the month of a custom range the table shows
+  bool custom_open;            // its dropdown
   CC_TextEdit lat, lon, timezone, city, country, adhan_file;
   CC_TextEdit add_minutes[MUSLIMTIFY_PRAYER_COUNT][2]; // [prayer][after]
   int adding_prayer, adding_after;                     // -1 when no add field is open
