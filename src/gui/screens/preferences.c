@@ -102,6 +102,14 @@ static void on_sound(AppState *s, SoundEvent ev) {
 }
 
 static LocationMode location_mode(const AppState *s) {
+  // A queued or running job shows the mode it switches to, so the control moves on the click. A
+  // GPS job that fails leaves the config as it was, and the control goes back.
+  if (s->busy == BUSY_GPS_ON) {
+    return LOCATION_GPS;
+  }
+  if (s->busy == BUSY_DETECT) {
+    return LOCATION_AUTOMATIC;
+  }
   if (s->location.gps) {
     return LOCATION_GPS;
   }

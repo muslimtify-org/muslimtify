@@ -21,6 +21,14 @@ static void fill_edits(AppState *s) {
   CC_TextEditSet(&s->adhan_file, s->notification.prayers[MUSLIMTIFY_FAJR].adhan_file);
 }
 
+// On Windows the status starts schtasks.exe and waits for it, tens of milliseconds, so only the
+// moments that can change what the Service card shows ask for it.
+static void refresh_daemon(AppState *s) {
+  if (muslimtify_daemon_status(&s->daemon) != MUSLIMTIFY_OK) {
+    memset(&s->daemon, 0, sizeof s->daemon);
+  }
+}
+
 MuslimtifyError app_open(AppState *s) {
   memset(s, 0, sizeof *s);
   s->adding_prayer = -1;
@@ -36,6 +44,7 @@ MuslimtifyError app_open(AppState *s) {
   muslimtify_get_notification(s->mt, &s->notification);
   fill_edits(s);
   app_refresh(s);
+  refresh_daemon(s);
   if (muslimtify_location_needs_detect(s->mt)) {
     s->busy = BUSY_DETECT;
   }
@@ -142,6 +151,9 @@ void app_set_screen(AppState *s, Screen screen) {
   muslimtify_reload(s->mt);
   s->screen = screen;
   app_refresh(s);
+  if (screen == SCREEN_PREFERENCES) {
+    refresh_daemon(s);
+  }
 }
 
 void app_refresh(AppState *s) {
@@ -150,9 +162,6 @@ void app_refresh(AppState *s) {
   muslimtify_get_method(s->mt, &s->method);
   s->madhab = muslimtify_get_madhab(s->mt);
   s->time_format = muslimtify_time_format(s->mt);
-  if (muslimtify_daemon_status(&s->daemon) != MUSLIMTIFY_OK) {
-    memset(&s->daemon, 0, sizeof s->daemon);
-  }
   if (muslimtify_today(s->mt, s->day_offset, &s->day) != MUSLIMTIFY_OK) {
     memset(&s->day, 0, sizeof s->day);
     s->day.next = -1;
@@ -267,6 +276,7 @@ void app_run_busy(AppState *s) {
   // The worker saved through its own handle.
   muslimtify_reload(s->mt);
   app_refresh(s);
+  refresh_daemon(s);
   fill_edits(s);
   app_toast(s, err, ok);
 }
