@@ -31,7 +31,7 @@ cmake_dependent_option(CCOMPOSE_INSTALL
 
 # Emscripten auto-detected via CMAKE_TOOLCHAIN_FILE=<emsdk>/.../Emscripten.cmake.
 # When building for web we swap raylib's platform and use emscripten_set_main_loop
-# in the CC_RUN_LOOP macro (see include/ccompose.h).
+# in the CC_RUN_LOOP macro (see include/ccompose/core.h).
 cmake_dependent_option(CCOMPOSE_TARGET_WEB
     "Build ccompose for web (WASM) via Emscripten" ON
     "EMSCRIPTEN" OFF)
@@ -81,7 +81,22 @@ endfunction()
 function(ccompose_define_library target)
     cmake_parse_arguments(arg "HEADLESS" "" "" ${ARGN})
 
-    add_library(${target} STATIC src/ccompose.c)
+    add_library(${target} STATIC
+        src/clay_impl.c
+        src/core.c
+        src/intern.c
+        src/font.c
+        src/element.c
+        src/leaf.c
+        src/progress.c
+        src/text_input.c
+        src/shadow.c
+        src/draw.c
+        src/image.c
+        src/button.c
+        src/scroll.c
+        src/easing.c
+    )
     target_compile_features(${target} PUBLIC c_std_${CCOMPOSE_C_STANDARD})
     set_target_properties(${target} PROPERTIES
         POSITION_INDEPENDENT_CODE ON

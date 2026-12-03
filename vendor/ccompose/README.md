@@ -2,13 +2,9 @@
 
 Small C wrapper around [Clay](https://github.com/nicbarker/clay) for building immediate-mode UI layouts, with a raylib renderer and Jetpack Compose like syntax.
 
-## Demo Video
+https://github.com/user-attachments/assets/fe96f1e4-a488-43ab-9836-6cfcc1ade4ca
 
-### Desktop
-https://github.com/user-attachments/assets/ac652a43-b878-482c-8c30-154c5753e172
-
-### Web Asm
-https://github.com/user-attachments/assets/38088b72-dd5f-4c1e-8d39-860e27716d5a
+source: [muslimtify](https://github.com/muslimtify-org/muslimtify)
 
 ## Example
 
@@ -72,16 +68,17 @@ ctest --test-dir build --output-on-failure
 | raylib | `-DCCOMPOSE_BACKEND_RAYLIB=ON` (default) | native window, or the browser via WASM |
 | headless | `-DCCOMPOSE_BACKEND_RAYLIB=OFF` | nothing, for tests and CI |
 
+## Prebuilt SDK
+
+Each [release](https://github.com/rizukirr/ccompose/releases) attaches a ready-to-link SDK for Linux x86_64, Linux arm64, macOS (universal), Windows x64 (MSVC) and Windows x64 (MinGW). Each archive holds the headers, static `ccompose` and `raylib` libraries, and a CMake package, so no build step or raylib install is needed:
+
+```cmake
+find_package(ccompose REQUIRED)   # configure with -DCMAKE_PREFIX_PATH=/path/to/sdk
+target_link_libraries(my_app PRIVATE ccompose::ccompose)
+```
+
+The `README.md` inside each archive lists the link flags for other build systems.
+
 ## Documentation
 
-Everything else is in the [wiki](https://github.com/rizukirr/ccompose/wiki):
-
-- [Getting Started](https://github.com/rizukirr/ccompose/wiki/Getting-Started): first program and linking ccompose into your project
-- [Building](https://github.com/rizukirr/ccompose/wiki/Building): Linux, macOS, Windows, MinGW cross-compiling, headless, CMake options
-- [Web (WASM)](https://github.com/rizukirr/ccompose/wiki/Web): Emscripten build and the `CC_RUN_LOOP` portable main loop
-- [API Reference](https://github.com/rizukirr/ccompose/wiki/API-Reference): every public macro, function and type
-- [Troubleshooting](https://github.com/rizukirr/ccompose/wiki/Troubleshooting): common build and runtime errors
-
-## Support
-
-[![ko-fi](https://ko-fi.com/img/githubbutton_sm.svg)](https://ko-fi.com/rizukirr)
+Everything else is in the official ccompose [website](https://rizukirr.github.io/ccompose-web)
