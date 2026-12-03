@@ -180,11 +180,11 @@ static void test_fresh(void) {
   check("asr disabled", !n.prayers[MUSLIMTIFY_ASR].enabled);
   check("city kept", strcmp(loc().city, "Bandung") == 0);
 
-  char before[MUSLIMTIFY_PATH_SIZE];
-  snprintf(before, sizeof before, "%s", notif()->prayers[MUSLIMTIFY_FAJR].adhan_file);
+  MuslimtifyNotification before = *notif();
   check("adhan empty", act_set_adhan_file(mt, "") == MUSLIMTIFY_ERR_INVALID_VALUE);
   check("adhan null", act_set_adhan_file(mt, NULL) == MUSLIMTIFY_ERR_INVALID_VALUE);
-  check("adhan empty unchanged", strcmp(notif()->prayers[MUSLIMTIFY_FAJR].adhan_file, before) == 0);
+  check("adhan empty unchanged", strcmp(notif()->prayers[MUSLIMTIFY_FAJR].adhan_file,
+                                        before.prayers[MUSLIMTIFY_FAJR].adhan_file) == 0);
 }
 
 int main(void) {
