@@ -23,7 +23,7 @@ static void fill_edits(AppState *s) {
 
 // On Windows the status starts schtasks.exe and waits for it, tens of milliseconds, so only the
 // moments that can change what the Service card shows ask for it.
-static void refresh_daemon(AppState *s) {
+void app_refresh_daemon(AppState *s) {
   if (muslimtify_daemon_status(&s->daemon) != MUSLIMTIFY_OK) {
     memset(&s->daemon, 0, sizeof s->daemon);
   }
@@ -44,7 +44,6 @@ MuslimtifyError app_open(AppState *s) {
   muslimtify_get_notification(s->mt, &s->notification);
   fill_edits(s);
   app_refresh(s);
-  refresh_daemon(s);
   if (muslimtify_location_needs_detect(s->mt)) {
     s->busy = BUSY_DETECT;
   }
@@ -141,18 +140,41 @@ static MuslimtifyError load_range(AppState *s) {
   if (s->range_mode == RANGE_CUSTOM) {
     y1 = s->range_start.year, m1 = s->range_start.month, d1 = s->range_start.day;
     y2 = s->range_end.year, m2 = s->range_end.month, d2 = s->range_end.day;
+    MuslimtifyError err = muslimtify_check_range(y1, m1, d1, y2, m2, d2, NULL);
+    if (err != MUSLIMTIFY_OK) {
+      return err;
+    }
+    // Only the month the table shows is computed: a day costs about 0.1 ms, and a year-long
+    // range took tens of milliseconds on every refresh.
+    int months = app_custom_months(s);
+    s->custom_page = s->custom_page < months ? s->custom_page : months - 1;
+    int first = y1 * 12 + (m1 - 1) + s->custom_page;
+    if (s->custom_page > 0) {
+      y1 = first / 12, m1 = first % 12 + 1, d1 = 1;
+    }
+    if (s->custom_page < months - 1) {
+      struct tm last = {.tm_year = first / 12 - 1900, .tm_mon = first % 12 + 1, .tm_hour = 12};
+      last.tm_isdst = -1;
+      mktime(&last); // day 0 of the next month: the last of this one
+      y2 = last.tm_year + 1900, m2 = last.tm_mon + 1, d2 = last.tm_mday;
+    }
   }
   return muslimtify_range(
       s->mt, y1, m1, d1, y2, m2, d2, s->range, MUSLIMTIFY_MAX_RANGE_DAYS, &s->range_count
   );
 }
 
+int app_custom_months(const AppState *s) {
+  return (s->range_end.year - s->range_start.year) * 12 + s->range_end.month -
+         s->range_start.month + 1;
+}
+
 void app_set_screen(AppState *s, Screen screen) {
   muslimtify_reload(s->mt);
   s->screen = screen;
   app_refresh(s);
-  if (screen == SCREEN_PREFERENCES) {
-    refresh_daemon(s);
+  if (screen == SCREEN_PREFERENCES && s->prefs_section == PREFS_SECTION_SERVICE) {
+    app_refresh_daemon(s);
   }
 }
 
@@ -171,7 +193,8 @@ void app_refresh(AppState *s) {
     s->next.prayer = MUSLIMTIFY_PRAYER_COUNT;
   }
   s->range_count = 0;
-  MuslimtifyError err = load_range(s);
+  // The range is the Week tab's alone. app_set_screen refreshes on the way in.
+  MuslimtifyError err = s->screen == SCREEN_WEEK ? load_range(s) : MUSLIMTIFY_OK;
   s->range_error = MUSLIMTIFY_OK;
   if (err != MUSLIMTIFY_OK) {
     s->range_count = 0;
@@ -276,7 +299,9 @@ void app_run_busy(AppState *s) {
   // The worker saved through its own handle.
   muslimtify_reload(s->mt);
   app_refresh(s);
-  refresh_daemon(s);
+  if (job.kind == BUSY_DAEMON_INSTALL || job.kind == BUSY_DAEMON_UNINSTALL) {
+    app_refresh_daemon(s);
+  }
   fill_edits(s);
   app_toast(s, err, ok);
 }

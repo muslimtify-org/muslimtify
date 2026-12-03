@@ -231,7 +231,7 @@ static void section(AppState *s, const Theme *t, int i) {
         s, ui_calculation_card(t, &s->method, s->madhab, s->time_format, &s->method_open)
     );
     break;
-  case 4: {
+  case PREFS_SECTION_SERVICE: {
     ServiceEvent ev = ui_service_card(t, &s->daemon, s->busy != BUSY_NONE);
     if (ev.install) {
       app_queue(s, BUSY_DAEMON_INSTALL);
@@ -299,5 +299,8 @@ void screen_preferences(AppState *s, const Theme *t) {
     s->method_open = false;
     s->refresh_open = false;
     close_add(s);
+    if (pick == PREFS_SECTION_SERVICE) {
+      app_refresh_daemon(s);
+    }
   }
 }

@@ -116,7 +116,7 @@ int main(int argc, char **argv) {
     CC_Shutdown();
     return 1;
   }
-  s.screen = parse_screen(screen);
+  app_set_screen(&s, parse_screen(screen));
   if (theme_flag != NULL) {
     s.cfg.prefer_dark = strcmp(theme_flag, "dark") == 0;
   }

@@ -8,6 +8,7 @@
 
 typedef enum { SCREEN_TODAY, SCREEN_WEEK, SCREEN_PREFERENCES, SCREEN_COUNT } Screen;
 typedef enum { RANGE_WEEK, RANGE_MONTH, RANGE_CUSTOM } RangeMode;
+enum { PREFS_SECTION_SERVICE = 4 }; // the Preferences section with the service card
 typedef enum {
   BUSY_NONE,
   BUSY_DETECT,
@@ -62,6 +63,11 @@ void app_close(AppState *s);
 void app_refresh(AppState *s);
 // Switch screen after taking up config changes made elsewhere.
 void app_set_screen(AppState *s, Screen screen);
+// Ask for the background service's status. It waits for systemctl or schtasks, so only the
+// Service section of Preferences asks, and only when it opens.
+void app_refresh_daemon(AppState *s);
+// How many months a custom range touches. The table shows one of them, custom_page.
+int app_custom_months(const AppState *s);
 void app_toast(AppState *s, MuslimtifyError err, const char *ok_message);
 // Stop a playing adhan and toast the outcome.
 void app_stop_adhan(AppState *s);

@@ -250,29 +250,19 @@ static void table_cell(const Theme *t, const char *id, float width, const char *
   }
 }
 
-// Where each month of the range starts in s->range, with starts[n] = range_count. Returns n.
-static int range_months(const AppState *s, size_t starts[RANGE_MONTHS_MAX + 1]) {
-  int n = 0;
-  for (size_t r = 0; r < s->range_count && n < RANGE_MONTHS_MAX; r++) {
-    if (r == 0 || s->range[r].month != s->range[r - 1].month) {
-      starts[n++] = r;
-    }
-  }
-  starts[n] = s->range_count;
-  return n;
-}
-
 // "November v  <  >": the month of a custom range the table shows, one month at a time.
-static void custom_pager(AppState *s, const Theme *t, const size_t *starts, int n) {
+static void custom_pager(AppState *s, const Theme *t) {
   static char text[RANGE_MONTHS_MAX][24];
   static const char *names[RANGE_MONTHS_MAX];
-  bool years = s->range[0].year != s->range[s->range_count - 1].year;
+  int n = app_custom_months(s);
+  n = n < RANGE_MONTHS_MAX ? n : RANGE_MONTHS_MAX;
+  bool years = s->range_start.year != s->range_end.year;
   for (int i = 0; i < n; i++) {
-    const MuslimtifyDay *d = &s->range[starts[i]];
+    int m = s->range_start.year * 12 + (s->range_start.month - 1) + i;
     if (years) {
-      snprintf(text[i], sizeof text[i], "%s %d", MONTH_NAMES[d->month - 1], d->year);
+      snprintf(text[i], sizeof text[i], "%s %d", MONTH_NAMES[m % 12], m / 12);
     } else {
-      snprintf(text[i], sizeof text[i], "%s", MONTH_NAMES[d->month - 1]);
+      snprintf(text[i], sizeof text[i], "%s", MONTH_NAMES[m % 12]);
     }
     names[i] = text[i];
   }
@@ -297,12 +287,11 @@ static void custom_pager(AppState *s, const Theme *t, const size_t *starts, int 
   if (page != s->custom_page) {
     s->custom_page = page;
     table_scroll = (CC_Scroll){0};
+    app_refresh(s);
   }
 }
 
-// The rows from up to, not including, to: a month, or one month of a custom range.
-static void
-week_table(const AppState *s, const Theme *t, const struct tm *now, size_t from, size_t to) {
+static void week_table(const AppState *s, const Theme *t, const struct tm *now) {
   CC_ScrollUpdate(&table_scroll, "week.rows", .vertical = true, .wheel = true, .drag = true);
   Column("week.table", .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_2}) {
     Row("week.thead", .layout = {.sizing = {Grow(), Fit()}, .padding = PadSymmetric(SPACE_4, 0)}) {
@@ -321,7 +310,7 @@ week_table(const AppState *s, const Theme *t, const struct tm *now, size_t from,
     Column(
         "week.rows", .clip = ClipY(table_scroll.offset), .layout = {.sizing = {Grow(), Grow()}}
     ) {
-      for (size_t r = from; r < to; r++) {
+      for (size_t r = 0; r < s->range_count; r++) {
         const MuslimtifyDay *d = &s->range[r];
         bool today = is_today(d, now);
         CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
@@ -390,14 +379,11 @@ void screen_week(AppState *s, const Theme *t) {
       }
     } else if (s->range_mode == RANGE_WEEK) {
       week_grid(s, t, &now);
-    } else if (s->range_mode == RANGE_MONTH) {
-      week_table(s, t, &now, 0, s->range_count);
     } else {
-      size_t starts[RANGE_MONTHS_MAX + 1];
-      int n = range_months(s, starts);
-      s->custom_page = s->custom_page < n ? s->custom_page : n - 1;
-      custom_pager(s, t, starts, n);
-      week_table(s, t, &now, starts[s->custom_page], starts[s->custom_page + 1]);
+      if (s->range_mode == RANGE_CUSTOM) {
+        custom_pager(s, t);
+      }
+      week_table(s, t, &now);
     }
     OffsetsEvent ev = ui_offsets_bar(t, &s->notification);
     if (ev.target >= 0) {
