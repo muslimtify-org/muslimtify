@@ -37,6 +37,8 @@ typedef struct {
   CC_TextEdit range_start, range_end; // yyyy-mm-dd
   int month_year, month_month;        // the month Month mode shows, 0 for the current one
   bool month_open, year_open;         // its dropdowns
+  int custom_page;                    // the month of a custom range the table shows
+  bool custom_open;                   // its dropdown
   CC_TextEdit lat, lon, timezone, city, country, adhan_file;
   CC_TextEdit add_minutes[MUSLIMTIFY_PRAYER_COUNT][2]; // [prayer][after]
   int adding_prayer, adding_after;                     // -1 when no add field is open

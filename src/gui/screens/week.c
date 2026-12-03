@@ -17,7 +17,8 @@ enum {
   MONTH_PICK_W = 180,
   YEAR_PICK_W = 120,
   YEAR_SPAN = 5, // the year list runs this many years either side of the current one
-  YEAR_COUNT = 2 * YEAR_SPAN + 1
+  YEAR_COUNT = 2 * YEAR_SPAN + 1,
+  RANGE_MONTHS_MAX = 13 // MUSLIMTIFY_MAX_RANGE_DAYS touches at most this many months
 };
 
 static const char *const MONTH_NAMES[] = {
@@ -113,6 +114,7 @@ static void week_controls(AppState *s, const Theme *t, const struct tm *now) {
     if (pick >= 0 && pick != (int)s->range_mode) {
       s->range_mode = (RangeMode)pick;
       if (s->range_mode == RANGE_CUSTOM) {
+        s->custom_page = 0;
         seed_custom_range(s);
       } else {
         app_refresh(s);
@@ -131,6 +133,8 @@ static void week_controls(AppState *s, const Theme *t, const struct tm *now) {
       }
       bool apply = ui_button(t, "week.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT});
       if (apply || (ev & CC_TEXT_INPUT_SUBMITTED) != 0) {
+        s->custom_page = 0;
+        table_scroll = (CC_Scroll){0};
         app_refresh(s);
         app_toast(s, s->range_error, NULL);
       }
@@ -221,7 +225,59 @@ static void table_cell(const Theme *t, const char *id, float width, const char *
   }
 }
 
-static void week_table(const AppState *s, const Theme *t, const struct tm *now) {
+// Where each month of the range starts in s->range, with starts[n] = range_count. Returns n.
+static int range_months(const AppState *s, size_t starts[RANGE_MONTHS_MAX + 1]) {
+  int n = 0;
+  for (size_t r = 0; r < s->range_count && n < RANGE_MONTHS_MAX; r++) {
+    if (r == 0 || s->range[r].month != s->range[r - 1].month) {
+      starts[n++] = r;
+    }
+  }
+  starts[n] = s->range_count;
+  return n;
+}
+
+// "November v  <  >": the month of a custom range the table shows, one month at a time.
+static void custom_pager(AppState *s, const Theme *t, const size_t *starts, int n) {
+  static char text[RANGE_MONTHS_MAX][24];
+  static const char *names[RANGE_MONTHS_MAX];
+  bool years = s->range[0].year != s->range[s->range_count - 1].year;
+  for (int i = 0; i < n; i++) {
+    const MuslimtifyDay *d = &s->range[starts[i]];
+    if (years) {
+      snprintf(text[i], sizeof text[i], "%s %d", MONTH_NAMES[d->month - 1], d->year);
+    } else {
+      snprintf(text[i], sizeof text[i], "%s", MONTH_NAMES[d->month - 1]);
+    }
+    names[i] = text[i];
+  }
+  int page = s->custom_page;
+  Row("week.pager", .layout = {.childGap = SPACE_2, .childAlignment = {.y = AlignYCenter()}}) {
+    Row("week.pager.m", .layout = {.sizing = {Fixed(MONTH_PICK_W), Fit()}}) {
+      int pick = ui_dropdown(t, "week.pager.dd", "Month", names, n, page, &s->custom_open);
+      if (pick >= 0) {
+        page = pick;
+      }
+    }
+    ButtonProps nav = {.kind = BUTTON_OUTLINE, .small = true};
+    nav.disabled = page == 0;
+    if (ui_button(t, "week.pager.prev", "<", nav)) {
+      page--;
+    }
+    nav.disabled = page == n - 1;
+    if (ui_button(t, "week.pager.next", ">", nav)) {
+      page++;
+    }
+  }
+  if (page != s->custom_page) {
+    s->custom_page = page;
+    table_scroll = (CC_Scroll){0};
+  }
+}
+
+// The rows from up to, not including, to: a month, or one month of a custom range.
+static void
+week_table(const AppState *s, const Theme *t, const struct tm *now, size_t from, size_t to) {
   CC_ScrollUpdate(&table_scroll, "week.rows", .vertical = true, .wheel = true, .drag = true);
   Column("week.table", .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_2}) {
     Row("week.thead", .layout = {.sizing = {Grow(), Fit()}, .padding = PadSymmetric(SPACE_4, 0)}) {
@@ -240,36 +296,13 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
     Column(
         "week.rows", .clip = ClipY(table_scroll.offset), .layout = {.sizing = {Grow(), Grow()}}
     ) {
-      bool years = s->range[0].year != s->range[s->range_count - 1].year;
-      for (size_t r = 0; r < s->range_count; r++) {
+      for (size_t r = from; r < to; r++) {
         const MuslimtifyDay *d = &s->range[r];
         bool today = is_today(d, now);
         CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
         char id[32], label[8];
         snprintf(id, sizeof id, "week.row%zu", r);
         snprintf(label, sizeof label, "%02d", d->day);
-        // A custom range can cross months, so each month's days sit under its name. Month mode
-        // names its month in the pickers.
-        if (s->range_mode == RANGE_CUSTOM && (r == 0 || d->month != s->range[r - 1].month)) {
-          char month[24];
-          if (years) {
-            snprintf(month, sizeof month, "%s %d", MONTH_NAMES[d->month - 1], d->year);
-          } else {
-            snprintf(month, sizeof month, "%s", MONTH_NAMES[d->month - 1]);
-          }
-          Row(ui_id(id, "month", -1),
-              .layout = {
-                  .sizing = {Grow(), Fit()},
-                  .padding = {
-                      .left = SPACE_4,
-                      .right = SPACE_4,
-                      .top = r == 0 ? 0 : SPACE_6,
-                      .bottom = SPACE_2
-                  }
-              }) {
-            ui_text(t, month, (TextProps){.role = TEXT_HEADING});
-          }
-        }
         Row(id,
             .layout =
                 {.sizing = {Grow(), Fit()},
@@ -332,8 +365,14 @@ void screen_week(AppState *s, const Theme *t) {
       }
     } else if (s->range_mode == RANGE_WEEK) {
       week_grid(s, t, &now);
+    } else if (s->range_mode == RANGE_MONTH) {
+      week_table(s, t, &now, 0, s->range_count);
     } else {
-      week_table(s, t, &now);
+      size_t starts[RANGE_MONTHS_MAX + 1];
+      int n = range_months(s, starts);
+      s->custom_page = s->custom_page < n ? s->custom_page : n - 1;
+      custom_pager(s, t, starts, n);
+      week_table(s, t, &now, starts[s->custom_page], starts[s->custom_page + 1]);
     }
     OffsetsEvent ev = ui_offsets_bar(t, &s->notification);
     if (ev.target >= 0) {
