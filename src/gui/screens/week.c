@@ -5,6 +5,7 @@
 #include "screens/screens.h"
 #include "tokens/tokens.h"
 #include <ccompose.h>
+#include <raylib.h>
 #include <stdio.h>
 #include <time.h>
 
@@ -181,27 +182,47 @@ static CC_Color day_fill(const Theme *t, bool today) {
   return today ? theme_glass(t->c.secondary) : theme_alpha(t->c.surface, 0);
 }
 
+// The renderer rounds a fill's four corners alike, so today's header paints its own: rounded on
+// top, square at the bottom where it meets the stripe. Three shapes that never overlap keep a
+// see-through fill even.
+static void paint_top_rounded(CC_BoundingBox bb, void *user) {
+  const CC_Color *c = user;
+  Color col = {(unsigned char)c->r, (unsigned char)c->g, (unsigned char)c->b, (unsigned char)c->a};
+  float r = RADIUS_SM;
+  DrawCircleSector((Vector2){bb.x + r, bb.y + r}, r, 180, 270, 8, col);
+  DrawCircleSector((Vector2){bb.x + bb.width - r, bb.y + r}, r, 270, 360, 8, col);
+  DrawRectangleRec((Rectangle){bb.x + r, bb.y, bb.width - 2 * r, r}, col);
+  DrawRectangleRec((Rectangle){bb.x, bb.y + r, bb.width, bb.height - r}, col);
+}
+
 // The week: the days across the top, the prayers down the side.
 static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
   Column("week.grid", .layout = {.sizing = {Grow(), Fit()}}) {
     Row("week.ghead", .layout = {.sizing = {Grow(), Fit()}}) {
       Row("week.gh.p", .layout = {.sizing = {GrowMinMax(GRID_PRAYER_W, 0), Fit()}}) {}
+      static CC_Color today_fill;
+      today_fill = day_fill(t, true);
       for (size_t c = 0; c < s->range_count; c++) {
         bool today = is_today(&s->range[c], now);
         CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
         char name[16], date[16];
         ui_week_day_text(&s->range[c], name, sizeof name, date, sizeof date);
-        Column(
+        DrawColumn(
             ui_id("week.gh", "d", (int)c),
-            .layout =
-                {.sizing = {GrowMinMax(GRID_DAY_W, 0), Fit()},
-                 .padding = PadSymmetric(SPACE_3, SPACE_3),
-                 .childGap = 2},
-            .backgroundColor = day_fill(t, today),
-            .cornerRadius = RadiusOnly(.topLeft = RADIUS_SM, .topRight = RADIUS_SM)
+            today ? paint_top_rounded : NULL,
+            &today_fill,
+            .layout = {
+                .sizing = {GrowMinMax(GRID_DAY_W, 0), Fit()},
+                .padding = PadSymmetric(SPACE_3, SPACE_3),
+                .childGap = 2
+            }
         ) {
           ui_text(t, name, (TextProps){.role = TEXT_BODY_STRONG, .color = ink});
-          ui_text(t, date, (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f});
+          ui_text(
+              t,
+              date,
+              (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f, .strong = today}
+          );
         }
       }
     }
@@ -228,7 +249,7 @@ static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
           CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
           char tm[MUSLIMTIFY_TIME_STR_SIZE];
           muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
-          float r = last ? RADIUS_SM : 0;
+          float r = last ? (float)RADIUS_SM : 0.0f;
           Row(ui_id(rid, "c", (int)c),
               .layout =
                   {.sizing = {GrowMinMax(GRID_DAY_W, 0), Fit()},
@@ -236,7 +257,7 @@ static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
                    .childAlignment = {.y = AlignYCenter()}},
               .backgroundColor = day_fill(t, today),
               .cornerRadius = RadiusOnly(.bottomLeft = r, .bottomRight = r)) {
-            ui_text(t, tm, (TextProps){.role = TEXT_BODY, .color = ink});
+            ui_text(t, tm, (TextProps){.role = TEXT_BODY, .color = ink, .strong = today});
           }
         }
       }
@@ -323,7 +344,6 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
                  .padding = PadSymmetric(SPACE_4, SPACE_2),
                  .childAlignment = {.y = AlignYCenter()}},
             .backgroundColor = today ? theme_glass(t->c.secondary) : theme_alpha(t->c.surface, 0),
-            .cornerRadius = RadiusAll(today ? RADIUS_SM : 0),
             .border = {.color = t->c.border, .width = BorderOnly(.bottom = today ? 0 : 1)}) {
           table_cell(
               t,
@@ -336,7 +356,11 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
             char tm[MUSLIMTIFY_TIME_STR_SIZE];
             muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
             table_cell(
-                t, ui_id(id, "c", i), TABLE_CELL_W, tm, (TextProps){.role = TEXT_BODY, .color = ink}
+                t,
+                ui_id(id, "c", i),
+                TABLE_CELL_W,
+                tm,
+                (TextProps){.role = TEXT_BODY, .color = ink, .strong = today}
             );
           }
         }

@@ -66,7 +66,8 @@ int ui_dropdown(
       list_id,
       .layout =
           {.sizing =
-               {Fixed(w > 0 ? w : DROPDOWN_MIN_W), Fixed(rows * DROPDOWN_ROW_H + 2 * DROPDOWN_PAD)},
+               {Fixed(w > 0 ? w : DROPDOWN_MIN_W),
+                Fixed((float)(rows * DROPDOWN_ROW_H + 2 * DROPDOWN_PAD))},
            .padding = PadAll(DROPDOWN_PAD)},
       .backgroundColor = t->c.container,
       .cornerRadius = RadiusAll(RADIUS_SM),

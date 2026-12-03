@@ -115,6 +115,8 @@ static MuslimtifyError load_range(AppState *s) {
   struct tm a = date_from_today(s->day_offset);
   struct tm b = a;
   if (s->range_mode == RANGE_WEEK) {
+    a.tm_mday -= (a.tm_wday + 6) % 7; // back to Monday
+    b = a;
     b.tm_mday += 6;
   } else if (s->range_mode == RANGE_MONTH) {
     if (s->month_year > 0) {
@@ -185,6 +187,12 @@ void app_refresh(AppState *s) {
   if (muslimtify_next(s->mt, &s->next) != MUSLIMTIFY_OK) {
     memset(&s->next, 0, sizeof s->next);
     s->next.prayer = MUSLIMTIFY_PRAYER_COUNT;
+  }
+  // The library marks the next prayer only on today, so after Isha tomorrow's Fajr is unmarked.
+  const MuslimtifyTime *nt = &s->next.time;
+  if (s->day.next < 0 && s->next.prayer < MUSLIMTIFY_PRAYER_COUNT && nt->year == s->day.year &&
+      nt->month == s->day.month && nt->day == s->day.day) {
+    s->day.next = (int)s->next.prayer;
   }
   s->range_count = 0;
   // The range is the Week tab's alone. app_set_screen refreshes on the way in.

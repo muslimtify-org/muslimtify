@@ -35,8 +35,8 @@ bool ui_button(const Theme *t, const char *id, const char *label, ButtonProps p)
     text = theme_alpha(ink, 0.38f);
     border = border.a ? theme_alpha(ink, 0.12f) : border;
   }
-  int px = p.small ? 10 : 16;
-  int py = p.small ? 6 : 10;
+  uint16_t px = p.small ? 10 : 16;
+  uint16_t py = p.small ? 6 : 10;
   Button(
       id,
       .layout =

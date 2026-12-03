@@ -13,7 +13,12 @@ static void prayer_status(
 ) {
   const MuslimtifyTime *pt = &day->prayers[i].time;
   if (i == day->next && next->prayer == (MuslimtifyPrayerType)i) {
-    snprintf(out, cap, "Next, in %d min", next->minutes_until);
+    int h = next->minutes_until / 60, m = next->minutes_until % 60;
+    if (h > 0) {
+      snprintf(out, cap, "Next, in %d h %d min", h, m);
+    } else {
+      snprintf(out, cap, "Next, in %d min", m);
+    }
   } else if (pt->valid && pt->instant <= now) {
     snprintf(out, cap, "Passed");
   } else {
@@ -53,7 +58,11 @@ static void prayer_row(
             muslimtify_prayer_name((MuslimtifyPrayerType)i),
             (TextProps){.role = TEXT_BODY_STRONG, .color = ink}
         );
-        ui_text(t, status, (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f});
+        ui_text(
+            t,
+            status,
+            (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f, .strong = is_next}
+        );
       }
       ui_text(t, time_str, (TextProps){.role = TEXT_HEADING, .color = ink});
     }
@@ -73,7 +82,7 @@ static void prayer_row(
       ui_text(
           t,
           p->adhan_enabled ? "Adhan" : "Silent",
-          (TextProps){.role = TEXT_MICRO, .color = ink, .alpha = 0.7f}
+          (TextProps){.role = TEXT_MICRO, .color = ink, .alpha = 0.7f, .strong = is_next}
       );
     }
   }

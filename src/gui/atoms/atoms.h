@@ -20,6 +20,7 @@ typedef struct {
   TextRole role;
   CC_Color color; // all zero means on_surface
   float alpha;    // 0 means 1
+  bool strong;    // semibold, for the roles set in the body font
 } TextProps;
 void ui_text(const Theme *t, const char *s, TextProps p);
 

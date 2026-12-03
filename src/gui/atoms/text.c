@@ -38,10 +38,11 @@ void ui_text(const Theme *t, const char *s, TextProps p) {
   if (a < 1.0f) {
     c = theme_alpha(c, a);
   }
+  FontRole font = spec[p.role].font;
+  if (p.strong && font != FONT_DISPLAY) {
+    font = FONT_BODY_SEMIBOLD;
+  }
   Text(
-      s,
-      .fontId = font_id(spec[p.role].font),
-      .fontSize = theme_font_size(t, spec[p.role].size),
-      .textColor = c
+      s, .fontId = font_id(font), .fontSize = theme_font_size(t, spec[p.role].size), .textColor = c
   );
 }

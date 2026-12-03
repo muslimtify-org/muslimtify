@@ -28,11 +28,11 @@ static void reopen(void) {
   }
 }
 
-static MuslimtifyNotification notif(void) {
-  MuslimtifyNotification n;
+static const MuslimtifyNotification *notif(void) {
+  static MuslimtifyNotification n;
   reopen();
   muslimtify_get_notification(mt, &n);
-  return n;
+  return &n;
 }
 
 static MuslimtifyLocation loc(void) {
@@ -49,38 +49,38 @@ static bool is_ok(MuslimtifyError e) {
 static void test_prayers(const char *dir) {
   MuslimtifyNotification n;
   check("enabled", is_ok(act_set_enabled(mt, MUSLIMTIFY_FAJR, false)));
-  check("enabled saved", !notif().prayers[MUSLIMTIFY_FAJR].enabled);
+  check("enabled saved", !notif()->prayers[MUSLIMTIFY_FAJR].enabled);
   check("adhan", is_ok(act_set_adhan(mt, MUSLIMTIFY_FAJR, true)));
-  check("adhan saved", notif().prayers[MUSLIMTIFY_FAJR].adhan_enabled);
+  check("adhan saved", notif()->prayers[MUSLIMTIFY_FAJR].adhan_enabled);
 
   // A fresh config starts every prayer with reminders 30, 15, 5.
   check("add 20", is_ok(act_add_reminder(mt, MUSLIMTIFY_FAJR, false, " 20 ")));
-  n = notif();
+  n = *notif();
   check("sorted desc", n.prayers[MUSLIMTIFY_FAJR].reminder_count == 4 &&
                            n.prayers[MUSLIMTIFY_FAJR].reminders[0] == 30 &&
                            n.prayers[MUSLIMTIFY_FAJR].reminders[1] == 20 &&
                            n.prayers[MUSLIMTIFY_FAJR].reminders[2] == 15);
   check("duplicate", !is_ok(act_add_reminder(mt, MUSLIMTIFY_FAJR, false, "20")));
   check("remove 0", is_ok(act_remove_reminder(mt, MUSLIMTIFY_FAJR, false, 0)));
-  n = notif();
+  n = *notif();
   check("removed", n.prayers[MUSLIMTIFY_FAJR].reminder_count == 3 &&
                        n.prayers[MUSLIMTIFY_FAJR].reminders[0] == 20);
 
   check("add after", is_ok(act_add_reminder(mt, MUSLIMTIFY_DHUHR, true, "10")));
   check("add after 5", is_ok(act_add_reminder(mt, MUSLIMTIFY_DHUHR, true, "5")));
-  n = notif();
+  n = *notif();
   check("after sorted asc", n.prayers[MUSLIMTIFY_DHUHR].after_reminder_count == 2 &&
                                 n.prayers[MUSLIMTIFY_DHUHR].after_reminders[0] == 5);
   check("copy", is_ok(act_copy_reminders_to_all(mt, MUSLIMTIFY_DHUHR)));
-  n = notif();
+  n = *notif();
   check("isha after copied", n.prayers[MUSLIMTIFY_ISHA].after_reminder_count == 2 &&
                                  n.prayers[MUSLIMTIFY_ISHA].after_reminders[0] == 5 &&
                                  n.prayers[MUSLIMTIFY_ISHA].after_reminders[1] == 10);
 
   check("offset asr", is_ok(act_step_offset(mt, MUSLIMTIFY_ASR, 2)));
-  check("offset asr saved", notif().prayers[MUSLIMTIFY_ASR].offset == 2);
+  check("offset asr saved", notif()->prayers[MUSLIMTIFY_ASR].offset == 2);
   check("offset all", is_ok(act_step_offset(mt, ACT_ALL_PRAYERS, -1)));
-  n = notif();
+  n = *notif();
   check("offset all saved",
         n.prayers[MUSLIMTIFY_ASR].offset == 1 && n.prayers[MUSLIMTIFY_FAJR].offset == -1);
 
@@ -92,25 +92,25 @@ static void test_prayers(const char *dir) {
     fclose(f);
   }
   check("adhan file", is_ok(act_set_adhan_file(mt, file)));
-  n = notif();
+  n = *notif();
   check("adhan file saved", strstr(n.prayers[MUSLIMTIFY_ISHA].adhan_file, "adhan.mp3") != NULL);
   char before[MUSLIMTIFY_PATH_SIZE];
   snprintf(before, sizeof before, "%s", n.prayers[MUSLIMTIFY_FAJR].adhan_file);
   check("adhan missing", !is_ok(act_set_adhan_file(mt, "/nonexistent/none.mp3")));
-  check("adhan unchanged", strcmp(notif().prayers[MUSLIMTIFY_FAJR].adhan_file, before) == 0);
+  check("adhan unchanged", strcmp(notif()->prayers[MUSLIMTIFY_FAJR].adhan_file, before) == 0);
 
   check("sound", is_ok(act_set_sound(mt, MUSLIMTIFY_SOUND_OFF)));
-  check("sound saved", notif().sound_mode == MUSLIMTIFY_SOUND_OFF);
+  check("sound saved", notif()->sound_mode == MUSLIMTIFY_SOUND_OFF);
   check("urgency", is_ok(act_set_urgency(mt, MUSLIMTIFY_URGENCY_LOW)));
-  check("urgency saved", notif().urgency == MUSLIMTIFY_URGENCY_LOW);
+  check("urgency saved", notif()->urgency == MUSLIMTIFY_URGENCY_LOW);
 
   // Errors leave the saved value alone.
   check("abc", !is_ok(act_add_reminder(mt, MUSLIMTIFY_FAJR, false, "abc")));
   check("zero", !is_ok(act_add_reminder(mt, MUSLIMTIFY_FAJR, false, "0")));
-  n = notif();
+  n = *notif();
   check("reminders unchanged", n.prayers[MUSLIMTIFY_FAJR].reminder_count == 3);
   check("offset 60", !is_ok(act_step_offset(mt, MUSLIMTIFY_ASR, 60)));
-  check("offset unchanged", notif().prayers[MUSLIMTIFY_ASR].offset == 1);
+  check("offset unchanged", notif()->prayers[MUSLIMTIFY_ASR].offset == 1);
 }
 
 static void test_settings(void) {
@@ -176,15 +176,15 @@ static void test_fresh(void) {
   check("second save", is_ok(muslimtify_save(second)));
   muslimtify_close(second);
   check("gui disable asr", is_ok(act_set_enabled(mt, MUSLIMTIFY_ASR, false)));
-  MuslimtifyNotification n = notif();
+  MuslimtifyNotification n = *notif();
   check("asr disabled", !n.prayers[MUSLIMTIFY_ASR].enabled);
   check("city kept", strcmp(loc().city, "Bandung") == 0);
 
   char before[MUSLIMTIFY_PATH_SIZE];
-  snprintf(before, sizeof before, "%s", notif().prayers[MUSLIMTIFY_FAJR].adhan_file);
+  snprintf(before, sizeof before, "%s", notif()->prayers[MUSLIMTIFY_FAJR].adhan_file);
   check("adhan empty", act_set_adhan_file(mt, "") == MUSLIMTIFY_ERR_INVALID_VALUE);
   check("adhan null", act_set_adhan_file(mt, NULL) == MUSLIMTIFY_ERR_INVALID_VALUE);
-  check("adhan empty unchanged", strcmp(notif().prayers[MUSLIMTIFY_FAJR].adhan_file, before) == 0);
+  check("adhan empty unchanged", strcmp(notif()->prayers[MUSLIMTIFY_FAJR].adhan_file, before) == 0);
 }
 
 int main(void) {

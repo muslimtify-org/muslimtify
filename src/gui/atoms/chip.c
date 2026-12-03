@@ -18,7 +18,7 @@ bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
            .padding = PadSymmetric(10, 0),
            .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}},
       .backgroundColor = fill,
-      .cornerRadius = RadiusAll(h / 2),
+      .cornerRadius = RadiusAll(h / 2.0f),
       .border = {.color = t->c.border, .width = BorderAll(filled ? 0 : 1)}
   ) {
     Text(
