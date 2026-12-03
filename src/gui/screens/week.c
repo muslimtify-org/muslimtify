@@ -8,7 +8,32 @@
 #include <stdio.h>
 #include <time.h>
 
-enum { DAY_COLUMNS_MAX = 7, DATE_FIELD_W = 130, TABLE_DAY_W = 130, TABLE_CELL_W = 100 };
+enum {
+  DAY_COLUMNS_MAX = 7,
+  DATE_FIELD_W = 130,
+  TABLE_DAY_W = 130,
+  TABLE_DAY_NUMBER_W = 64,
+  TABLE_CELL_W = 100,
+  MONTH_PICK_W = 180,
+  YEAR_PICK_W = 120,
+  YEAR_SPAN = 5, // the year list runs this many years either side of the current one
+  YEAR_COUNT = 2 * YEAR_SPAN + 1
+};
+
+static const char *const MONTH_NAMES[] = {
+    "January",
+    "February",
+    "March",
+    "April",
+    "May",
+    "June",
+    "July",
+    "August",
+    "September",
+    "October",
+    "November",
+    "December",
+};
 
 static CC_Scroll table_scroll;
 
@@ -89,11 +114,62 @@ static void table_cell(const Theme *t, const char *id, float width, const char *
   }
 }
 
+// The month Month mode shows: the picked one, or the current one before any pick.
+static void shown_month(const AppState *s, const struct tm *now, int *year, int *month) {
+  *year = s->month_year > 0 ? s->month_year : now->tm_year + 1900;
+  *month = s->month_year > 0 ? s->month_month : now->tm_mon + 1;
+}
+
+// "December v  2026 v", centred above the month's table.
+static void month_picker(AppState *s, const Theme *t, const struct tm *now) {
+  static char year_text[YEAR_COUNT][12];
+  static const char *years[YEAR_COUNT];
+  int first_year = now->tm_year + 1900 - YEAR_SPAN;
+  for (int i = 0; i < YEAR_COUNT; i++) {
+    snprintf(year_text[i], sizeof year_text[i], "%d", first_year + i);
+    years[i] = year_text[i];
+  }
+  int year, month;
+  shown_month(s, now, &year, &month);
+  bool month_was_open = s->month_open;
+  bool year_was_open = s->year_open;
+  int pick_month = -1, pick_year = -1;
+  Row("week.month",
+      .layout = {
+          .sizing = {Grow(), Fit()},
+          .childGap = SPACE_3,
+          .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}
+      }) {
+    Row("week.month.m", .layout = {.sizing = {Fixed(MONTH_PICK_W), Fit()}}) {
+      pick_month =
+          ui_dropdown(t, "week.month.dd", "Month", MONTH_NAMES, 12, month - 1, &s->month_open);
+    }
+    Row("week.month.y", .layout = {.sizing = {Fixed(YEAR_PICK_W), Fit()}}) {
+      pick_year = ui_dropdown(
+          t, "week.year.dd", "Year", years, YEAR_COUNT, year - first_year, &s->year_open
+      );
+    }
+  }
+  // The dropdowns share one scroll state, so opening one closes the other.
+  if (s->month_open && !month_was_open) {
+    s->year_open = false;
+  }
+  if (s->year_open && !year_was_open) {
+    s->month_open = false;
+  }
+  if (pick_month >= 0 || pick_year >= 0) {
+    s->month_year = pick_year >= 0 ? first_year + pick_year : year;
+    s->month_month = pick_month >= 0 ? pick_month + 1 : month;
+    app_refresh(s);
+  }
+}
+
 static void week_table(const AppState *s, const Theme *t, const struct tm *now) {
   CC_ScrollUpdate(&table_scroll, "week.rows", .vertical = true, .wheel = true, .drag = true);
   Column("week.table", .layout = {.sizing = {Grow(), Grow()}, .childGap = SPACE_2}) {
     Row("week.thead", .layout = {.sizing = {Grow(), Fit()}, .padding = PadSymmetric(SPACE_4, 0)}) {
-      table_cell(t, "week.th.day", TABLE_DAY_W, "DAY", (TextProps){.role = TEXT_EYEBROW});
+      float day_w = s->range_mode == RANGE_MONTH ? TABLE_DAY_NUMBER_W : TABLE_DAY_W;
+      table_cell(t, "week.th.day", day_w, "DAY", (TextProps){.role = TEXT_EYEBROW});
       for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
         char name[16];
         snprintf(name, sizeof name, "%s", muslimtify_prayer_name((MuslimtifyPrayerType)i));
@@ -115,8 +191,14 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
         char id[32], name[16], date[16];
         char label[sizeof name + sizeof date];
         snprintf(id, sizeof id, "week.row%zu", r);
-        ui_week_day_text(d, name, sizeof name, date, sizeof date);
-        snprintf(label, sizeof label, "%s %s", name, date);
+        // A month's rows are numbered by day. A custom range can cross months, so its rows
+        // keep the weekday and the date.
+        if (s->range_mode == RANGE_MONTH) {
+          snprintf(label, sizeof label, "%02d", d->day);
+        } else {
+          ui_week_day_text(d, name, sizeof name, date, sizeof date);
+          snprintf(label, sizeof label, "%s %s", name, date);
+        }
         Row(id,
             .layout =
                 {.sizing = {Grow(), Fit()},
@@ -128,7 +210,7 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
           table_cell(
               t,
               ui_id(id, "day", -1),
-              TABLE_DAY_W,
+              s->range_mode == RANGE_MONTH ? TABLE_DAY_NUMBER_W : TABLE_DAY_W,
               label,
               (TextProps){.role = TEXT_BODY_STRONG, .color = ink}
           );
@@ -150,8 +232,13 @@ void screen_week(AppState *s, const Theme *t) {
   struct tm now = *localtime(&now_t);
   char title[MUSLIMTIFY_CITY_SIZE + 40];
   const char *place = s->location.city[0] != '\0' ? s->location.city : s->location.timezone;
+  int year, month;
+  shown_month(s, &now, &year, &month);
+  char picked[24];
+  snprintf(picked, sizeof picked, "%s %d", MONTH_NAMES[month - 1], year);
+  bool this_month = year == now.tm_year + 1900 && month == now.tm_mon + 1;
   const char *span = s->range_mode == RANGE_WEEK    ? "This week"
-                     : s->range_mode == RANGE_MONTH ? "This month"
+                     : s->range_mode == RANGE_MONTH ? (this_month ? "This month" : picked)
                                                     : "These days";
   if (place[0] != '\0') {
     snprintf(title, sizeof title, "%s in %s", span, place);
@@ -172,9 +259,12 @@ void screen_week(AppState *s, const Theme *t) {
             (TextProps){.role = TEXT_BODY}
         );
       }
-    } else if (s->range_count <= DAY_COLUMNS_MAX) {
+    } else if (s->range_mode != RANGE_MONTH && s->range_count <= DAY_COLUMNS_MAX) {
       week_columns(s, t, &now);
     } else {
+      if (s->range_mode == RANGE_MONTH) {
+        month_picker(s, t, &now);
+      }
       week_table(s, t, &now);
     }
     OffsetsEvent ev = ui_offsets_bar(t, &s->notification);

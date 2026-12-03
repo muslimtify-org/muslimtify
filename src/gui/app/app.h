@@ -35,6 +35,8 @@ typedef struct {
   size_t range_count;
   MuslimtifyError range_error; // why range is empty, shown as a toast only when the user applies it
   CC_TextEdit range_start, range_end; // yyyy-mm-dd
+  int month_year, month_month;        // the month Month mode shows, 0 for the current one
+  bool month_open, year_open;         // its dropdowns
   CC_TextEdit lat, lon, timezone, city, country, adhan_file;
   CC_TextEdit add_minutes[MUSLIMTIFY_PRAYER_COUNT][2]; // [prayer][after]
   int adding_prayer, adding_after;                     // -1 when no add field is open

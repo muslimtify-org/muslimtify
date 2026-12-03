@@ -124,6 +124,11 @@ static MuslimtifyError load_range(AppState *s) {
   if (s->range_mode == RANGE_WEEK) {
     b.tm_mday += 6;
   } else if (s->range_mode == RANGE_MONTH) {
+    if (s->month_year > 0) {
+      a.tm_year = s->month_year - 1900;
+      a.tm_mon = s->month_month - 1;
+      b = a;
+    }
     a.tm_mday = 1;
     b.tm_mday = 1;
     b.tm_mon += 1;
