@@ -14,6 +14,8 @@ enum {
   TABLE_DAY_W = 130,
   TABLE_DAY_NUMBER_W = 64,
   TABLE_CELL_W = 100,
+  GRID_PRAYER_W = 110,
+  GRID_DAY_W = 90,
   MONTH_PICK_W = 180,
   YEAR_PICK_W = 120,
   YEAR_SPAN = 5, // the year list runs this many years either side of the current one
@@ -142,19 +144,73 @@ static void week_controls(AppState *s, const Theme *t, const struct tm *now) {
   }
 }
 
-static void week_columns(const AppState *s, const Theme *t, const struct tm *now) {
-  Row("week.days", .layout = {.sizing = {Grow(), Fit()}, .childGap = SPACE_3}) {
-    for (size_t i = 0; i < s->range_count; i++) {
-      char id[32];
-      snprintf(id, sizeof id, "week.day%zu", i);
-      ui_week_column(
-          t,
-          id,
-          &s->range[i],
-          i > 0 ? &s->range[i - 1] : NULL,
-          is_today(&s->range[i], now),
-          s->time_format
-      );
+// Today's column is a tinted stripe, rounded at its top and bottom ends.
+static CC_Color day_fill(const Theme *t, bool today) {
+  return today ? theme_glass(t->c.secondary) : theme_alpha(t->c.surface, 0);
+}
+
+// A week or a short custom range: the days across the top, the prayers down the side.
+static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
+  Column("week.grid", .layout = {.sizing = {Grow(), Fit()}}) {
+    Row("week.ghead", .layout = {.sizing = {Grow(), Fit()}}) {
+      Row("week.gh.p", .layout = {.sizing = {GrowMinMax(GRID_PRAYER_W, 0), Fit()}}) {}
+      for (size_t c = 0; c < s->range_count; c++) {
+        bool today = is_today(&s->range[c], now);
+        CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
+        char name[16], date[16];
+        ui_week_day_text(&s->range[c], name, sizeof name, date, sizeof date);
+        Column(
+            ui_id("week.gh", "d", (int)c),
+            .layout =
+                {.sizing = {GrowMinMax(GRID_DAY_W, 0), Fit()},
+                 .padding = PadSymmetric(SPACE_3, SPACE_3),
+                 .childGap = 2},
+            .backgroundColor = day_fill(t, today),
+            .cornerRadius = RadiusOnly(.topLeft = RADIUS_SM, .topRight = RADIUS_SM)
+        ) {
+          ui_text(t, name, (TextProps){.role = TEXT_BODY_STRONG, .color = ink});
+          ui_text(t, date, (TextProps){.role = TEXT_CAPTION, .color = ink, .alpha = 0.7f});
+        }
+      }
+    }
+    for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
+      bool last = i == MUSLIMTIFY_PRAYER_COUNT - 1;
+      const char *rid = CC_StrIntern(ui_id("week.grow", "p", i)).chars;
+      Row(rid,
+          .layout = {.sizing = {Grow(), Fit()}},
+          .border = {.color = t->c.border, .width = BorderOnly(.top = 1)}) {
+        Row(ui_id(rid, "name", -1),
+            .layout = {
+                .sizing = {GrowMinMax(GRID_PRAYER_W, 0), Fit()},
+                .padding = PadSymmetric(SPACE_4, SPACE_3)
+            }) {
+          ui_text(
+              t,
+              muslimtify_prayer_name((MuslimtifyPrayerType)i),
+              (TextProps){.role = TEXT_BODY_STRONG}
+          );
+        }
+        for (size_t c = 0; c < s->range_count; c++) {
+          const MuslimtifyDay *d = &s->range[c];
+          bool today = is_today(d, now);
+          CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
+          char tm[MUSLIMTIFY_TIME_STR_SIZE], shift[16];
+          muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
+          ui_week_shift(d, c > 0 ? &s->range[c - 1] : NULL, i, shift, sizeof shift);
+          float r = last ? RADIUS_SM : 0;
+          Row(ui_id(rid, "c", (int)c),
+              .layout =
+                  {.sizing = {GrowMinMax(GRID_DAY_W, 0), Fit()},
+                   .padding = PadSymmetric(SPACE_3, SPACE_3),
+                   .childGap = SPACE_2,
+                   .childAlignment = {.y = AlignYCenter()}},
+              .backgroundColor = day_fill(t, today),
+              .cornerRadius = RadiusOnly(.bottomLeft = r, .bottomRight = r)) {
+            ui_text(t, tm, (TextProps){.role = TEXT_BODY, .color = ink});
+            ui_text(t, shift, (TextProps){.role = TEXT_MICRO, .color = ink, .alpha = 0.55f});
+          }
+        }
+      }
     }
   }
 }
@@ -261,7 +317,7 @@ void screen_week(AppState *s, const Theme *t) {
         );
       }
     } else if (s->range_mode != RANGE_MONTH && s->range_count <= DAY_COLUMNS_MAX) {
-      week_columns(s, t, &now);
+      week_grid(s, t, &now);
     } else {
       week_table(s, t, &now);
     }

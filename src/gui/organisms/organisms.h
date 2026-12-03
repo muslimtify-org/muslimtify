@@ -31,10 +31,10 @@ void ui_week_day_text(
     const MuslimtifyDay *day, char *name, size_t name_cap, char *date, size_t date_cap
 );
 
-// One day of the week view. prev is the day before it, or NULL, and drives the "+N" shift marks.
-void ui_week_column(
-    const Theme *t, const char *id, const MuslimtifyDay *day, const MuslimtifyDay *prev, bool today,
-    int time_format
+// How many minutes prayer moved since prev, the day before ("+1", "-2"), or "" when it did not
+// or prev is NULL.
+void ui_week_shift(
+    const MuslimtifyDay *day, const MuslimtifyDay *prev, int prayer, char *out, size_t cap
 );
 
 // The six steppers of the offsets bar: OFFSETS_ALL after the five prayers.
