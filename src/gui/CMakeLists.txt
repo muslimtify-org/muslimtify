@@ -8,26 +8,46 @@ set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
 # ccompose v0.1.9 and the raylib 5.5 it builds on are vendored, so the GUI builds
 # offline, as the Debian PPA and Fedora COPR builders require. raylib always comes
 # from vendor/, never from a system install of another version.
-set(FETCHCONTENT_SOURCE_DIR_CCOMPOSE ${PROJECT_SOURCE_DIR}/vendor/ccompose
-    CACHE PATH "" FORCE)
-set(FETCHCONTENT_SOURCE_DIR_RAYLIB ${PROJECT_SOURCE_DIR}/vendor/raylib
-    CACHE PATH "" FORCE)
-set(CMAKE_DISABLE_FIND_PACKAGE_raylib ON)
+#
 # Both are linked into muslimtify-gui and never installed, so they must be static
 # even where the distro builds with -DBUILD_SHARED_LIBS=ON, as Fedora's %cmake does.
 set(BUILD_SHARED_LIBS OFF)
 # raylib asks for CMake 3.5, whose option() would drop the variable above for the
 # cache entry. Policy CMP0077 NEW makes its option() respect it.
 set(CMAKE_POLICY_DEFAULT_CMP0077 NEW)
+# raylib asks for CMake 3.5, which CMake warns it will drop. Raising raylib's
+# policy version to 3.10, the oldest still supported, keeps that warning out.
+set(CMAKE_POLICY_VERSION_MINIMUM 3.10)
+# EXCLUDE_FROM_ALL keeps raylib's install rules, its headers, static library and
+# CMake package, out of the install. It still builds as the GUI's dependency.
+add_subdirectory(${PROJECT_SOURCE_DIR}/vendor/raylib ${CMAKE_CURRENT_BINARY_DIR}/raylib
+    EXCLUDE_FROM_ALL)
+unset(CMAKE_POLICY_VERSION_MINIMUM)
+
+# ccompose looks raylib up with find_package and fetches it from GitHub when that
+# fails. A package config that only reports the raylib target above keeps it on
+# the vendored one.
+set(_raylib_pkg ${CMAKE_CURRENT_BINARY_DIR}/raylib-package)
+file(WRITE ${_raylib_pkg}/raylib-config.cmake
+    "# The raylib target comes from vendor/raylib, added by src/gui/CMakeLists.txt.\n")
+file(WRITE ${_raylib_pkg}/raylib-config-version.cmake
+    "set(PACKAGE_VERSION 5.5)\n"
+    "set(PACKAGE_VERSION_COMPATIBLE TRUE)\n"
+    "if(PACKAGE_FIND_VERSION VERSION_EQUAL PACKAGE_VERSION)\n"
+    "  set(PACKAGE_VERSION_EXACT TRUE)\n"
+    "endif()\n")
+set(raylib_DIR ${_raylib_pkg} CACHE PATH "" FORCE)
+
+set(CCOMPOSE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
+set(CCOMPOSE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
+set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
+set(FETCHCONTENT_SOURCE_DIR_CCOMPOSE ${PROJECT_SOURCE_DIR}/vendor/ccompose
+    CACHE PATH "" FORCE)
 FetchContent_Declare(ccompose
     GIT_REPOSITORY https://github.com/rizukirr/ccompose.git
     GIT_TAG v0.1.9
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(ccompose)
-# raylib installs its headers, static library and CMake package. The GUI links it
-# statically, so none of that belongs in an install. An EXCLUDE_FROM_ALL directory
-# keeps its install rules out, and raylib still builds as a dependency.
-set_property(DIRECTORY ${FETCHCONTENT_SOURCE_DIR_RAYLIB} PROPERTY EXCLUDE_FROM_ALL TRUE)
 
 add_library(muslimtify_gui_lib OBJECT
     tokens/palette.c
