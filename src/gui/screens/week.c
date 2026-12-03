@@ -54,7 +54,55 @@ static void seed_custom_range(AppState *s) {
   CC_TextEditSet(&s->range_end, buf);
 }
 
-static void week_controls(AppState *s, const Theme *t) {
+// The month Month mode shows: the picked one, or the current one before any pick.
+static void shown_month(const AppState *s, const struct tm *now, int *year, int *month) {
+  *year = s->month_year > 0 ? s->month_year : now->tm_year + 1900;
+  *month = s->month_year > 0 ? s->month_month : now->tm_mon + 1;
+}
+
+// "December v  2026 v", beside the range tabs.
+static void month_picker(AppState *s, const Theme *t, const struct tm *now) {
+  static char year_text[YEAR_COUNT][12];
+  static const char *years[YEAR_COUNT];
+  int first_year = now->tm_year + 1900 - YEAR_SPAN;
+  for (int i = 0; i < YEAR_COUNT; i++) {
+    snprintf(year_text[i], sizeof year_text[i], "%d", first_year + i);
+    years[i] = year_text[i];
+  }
+  int year, month;
+  shown_month(s, now, &year, &month);
+  bool month_was_open = s->month_open;
+  bool year_was_open = s->year_open;
+  int pick_month = -1, pick_year = -1;
+  Row("week.month",
+      .layout = {
+          .sizing = {Fit(), Fit()}, .childGap = SPACE_3, .childAlignment = {.y = AlignYCenter()}
+      }) {
+    Row("week.month.m", .layout = {.sizing = {Fixed(MONTH_PICK_W), Fit()}}) {
+      pick_month =
+          ui_dropdown(t, "week.month.dd", "Month", MONTH_NAMES, 12, month - 1, &s->month_open);
+    }
+    Row("week.month.y", .layout = {.sizing = {Fixed(YEAR_PICK_W), Fit()}}) {
+      pick_year = ui_dropdown(
+          t, "week.year.dd", "Year", years, YEAR_COUNT, year - first_year, &s->year_open
+      );
+    }
+  }
+  // The dropdowns share one scroll state, so opening one closes the other.
+  if (s->month_open && !month_was_open) {
+    s->year_open = false;
+  }
+  if (s->year_open && !year_was_open) {
+    s->month_open = false;
+  }
+  if (pick_month >= 0 || pick_year >= 0) {
+    s->month_year = pick_year >= 0 ? first_year + pick_year : year;
+    s->month_month = pick_month >= 0 ? pick_month + 1 : month;
+    app_refresh(s);
+  }
+}
+
+static void week_controls(AppState *s, const Theme *t, const struct tm *now) {
   static const char *const ranges[] = {"Week", "Month", "Custom range"};
   static const char *const formats[] = {"24-hour", "12-hour"};
   Row("week.controls",
@@ -69,6 +117,9 @@ static void week_controls(AppState *s, const Theme *t) {
       } else {
         app_refresh(s);
       }
+    }
+    if (s->range_mode == RANGE_MONTH) {
+      month_picker(s, t, now);
     }
     if (s->range_mode == RANGE_CUSTOM) {
       int ev = ui_text_field(t, "week.start", &s->range_start, "yyyy-mm-dd", false);
@@ -111,56 +162,6 @@ static void week_columns(const AppState *s, const Theme *t, const struct tm *now
 static void table_cell(const Theme *t, const char *id, float width, const char *text, TextProps p) {
   Row(id, .layout = {.sizing = {width > 0 ? GrowMinMax(width, 0) : Grow(), Fit()}}) {
     ui_text(t, text, p);
-  }
-}
-
-// The month Month mode shows: the picked one, or the current one before any pick.
-static void shown_month(const AppState *s, const struct tm *now, int *year, int *month) {
-  *year = s->month_year > 0 ? s->month_year : now->tm_year + 1900;
-  *month = s->month_year > 0 ? s->month_month : now->tm_mon + 1;
-}
-
-// "December v  2026 v", centred above the month's table.
-static void month_picker(AppState *s, const Theme *t, const struct tm *now) {
-  static char year_text[YEAR_COUNT][12];
-  static const char *years[YEAR_COUNT];
-  int first_year = now->tm_year + 1900 - YEAR_SPAN;
-  for (int i = 0; i < YEAR_COUNT; i++) {
-    snprintf(year_text[i], sizeof year_text[i], "%d", first_year + i);
-    years[i] = year_text[i];
-  }
-  int year, month;
-  shown_month(s, now, &year, &month);
-  bool month_was_open = s->month_open;
-  bool year_was_open = s->year_open;
-  int pick_month = -1, pick_year = -1;
-  Row("week.month",
-      .layout = {
-          .sizing = {Grow(), Fit()},
-          .childGap = SPACE_3,
-          .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}
-      }) {
-    Row("week.month.m", .layout = {.sizing = {Fixed(MONTH_PICK_W), Fit()}}) {
-      pick_month =
-          ui_dropdown(t, "week.month.dd", "Month", MONTH_NAMES, 12, month - 1, &s->month_open);
-    }
-    Row("week.month.y", .layout = {.sizing = {Fixed(YEAR_PICK_W), Fit()}}) {
-      pick_year = ui_dropdown(
-          t, "week.year.dd", "Year", years, YEAR_COUNT, year - first_year, &s->year_open
-      );
-    }
-  }
-  // The dropdowns share one scroll state, so opening one closes the other.
-  if (s->month_open && !month_was_open) {
-    s->year_open = false;
-  }
-  if (s->year_open && !year_was_open) {
-    s->month_open = false;
-  }
-  if (pick_month >= 0 || pick_year >= 0) {
-    s->month_year = pick_year >= 0 ? first_year + pick_year : year;
-    s->month_month = pick_month >= 0 ? pick_month + 1 : month;
-    app_refresh(s);
   }
 }
 
@@ -250,7 +251,7 @@ void screen_week(AppState *s, const Theme *t) {
       .layout = {.sizing = {Grow(), Grow()}, .padding = PadAll(SPACE_12), .childGap = SPACE_6}
   ) {
     ui_text(t, title, (TextProps){.role = TEXT_TITLE});
-    week_controls(s, t);
+    week_controls(s, t, &now);
     if (s->range_count == 0) {
       Row("week.empty", .layout = {.sizing = {Grow(), Grow()}}) {
         ui_text(
@@ -262,9 +263,6 @@ void screen_week(AppState *s, const Theme *t) {
     } else if (s->range_mode != RANGE_MONTH && s->range_count <= DAY_COLUMNS_MAX) {
       week_columns(s, t, &now);
     } else {
-      if (s->range_mode == RANGE_MONTH) {
-        month_picker(s, t, &now);
-      }
       week_table(s, t, &now);
     }
     OffsetsEvent ev = ui_offsets_bar(t, &s->notification);
