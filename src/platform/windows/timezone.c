@@ -42,6 +42,29 @@ static const wchar_t *iana_to_windows_zone(const char *tz_name) {
   return NULL;
 }
 
+// EnumDynamicTimeZoneInformation reads the registry for every zone it walks,
+// about 140 reads to reach the last one, and a week of prayer times asks for
+// the offset of each day. Each thread keeps the last zone it found. The zone
+// names are pointers into IANA_TO_WIN, so a pointer compare identifies them.
+static _Thread_local const wchar_t *cached_zone;
+static _Thread_local DYNAMIC_TIME_ZONE_INFORMATION cached_dtzi;
+
+static int find_zone(const wchar_t *win_zone, DYNAMIC_TIME_ZONE_INFORMATION *out) {
+  if (cached_zone == win_zone) {
+    *out = cached_dtzi;
+    return 1;
+  }
+  DWORD idx = 0;
+  while (EnumDynamicTimeZoneInformation(idx++, out) == ERROR_SUCCESS) {
+    if (wcscmp(out->TimeZoneKeyName, win_zone) == 0) {
+      cached_dtzi = *out;
+      cached_zone = win_zone;
+      return 1;
+    }
+  }
+  return 0;
+}
+
 double parse_timezone_offset(const char *tz_name, time_t when) {
   if (!timezone_name_is_valid(tz_name))
     return 0.0;
@@ -49,17 +72,8 @@ double parse_timezone_offset(const char *tz_name, time_t when) {
   if (!win_zone)
     return 0.0;
 
-  // Find the DYNAMIC_TIME_ZONE_INFORMATION whose key matches.
   DYNAMIC_TIME_ZONE_INFORMATION dtzi;
-  DWORD idx = 0;
-  int found = 0;
-  while (EnumDynamicTimeZoneInformation(idx++, &dtzi) == ERROR_SUCCESS) {
-    if (wcscmp(dtzi.TimeZoneKeyName, win_zone) == 0) {
-      found = 1;
-      break;
-    }
-  }
-  if (!found)
+  if (!find_zone(win_zone, &dtzi))
     return 0.0;
 
   // time_t (Unix epoch seconds, UTC) -> FILETIME (100ns ticks since 1601-01-01).
