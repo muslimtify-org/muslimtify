@@ -140,7 +140,7 @@ bool ui_date_picker(const Theme *t, const char *id, UiDate *value, DatePicker *p
                           : CC_Hovered(cid) ? theme_alpha(t->c.on_container, 0.08f)
                                             : theme_alpha(t->c.container, 0);
           CC_Color ink = selected ? t->c.on_primary : t->c.on_container;
-          char num[4];
+          char num[12];
           snprintf(num, sizeof num, "%d", day);
           Button(
               cid,
