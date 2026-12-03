@@ -74,10 +74,14 @@ void CC_Shutdown(void) {
     cc__backend_shutdown();
   }
 #endif
+  cc__task_shutdown();
   cc__intern_shutdown();
   if (cc__arena_memory != NULL) {
     free(cc__arena_memory);
     cc__arena_memory = NULL;
+    /* Clay's context lived in that arena. Clear it so the next CC_Init
+     * does not read the freed memory in Clay_MinMemorySize. */
+    Clay_SetCurrentContext(NULL);
   }
   cc__initialized = false;
 }
@@ -128,6 +132,7 @@ void CC_Begin(void) {
 #endif
   cc__element_reset();
   cc__shadow_reset();
+  cc__task_poll();
   Clay_BeginLayout();
 }
 

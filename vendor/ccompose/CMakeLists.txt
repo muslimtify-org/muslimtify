@@ -96,6 +96,7 @@ function(ccompose_define_library target)
         src/button.c
         src/scroll.c
         src/easing.c
+        src/task.c
     )
     target_compile_features(${target} PUBLIC c_std_${CCOMPOSE_C_STANDARD})
     set_target_properties(${target} PROPERTIES
@@ -116,6 +117,12 @@ function(ccompose_define_library target)
 
     if(NOT WIN32 AND NOT EMSCRIPTEN)
         target_link_libraries(${target} PUBLIC m)
+    endif()
+
+    # CC_Spawn's worker pool. Emscripten without pthreads runs tasks inline.
+    if(NOT EMSCRIPTEN)
+        find_package(Threads REQUIRED)
+        target_link_libraries(${target} PUBLIC Threads::Threads)
     endif()
 
     ccompose_apply_compile_flags(${target})
@@ -194,6 +201,12 @@ if(CCOMPOSE_BUILD_TESTS)
     function(ccompose_add_test name source)
         add_executable(${name} ${source})
         target_link_libraries(${name} PRIVATE ccompose_headless)
+        # Tests rely on assert, so keep it on in Release builds too.
+        if(MSVC)
+            target_compile_options(${name} PRIVATE /UNDEBUG)
+        else()
+            target_compile_options(${name} PRIVATE -UNDEBUG)
+        endif()
         add_test(NAME ${name} COMMAND ${name})
     endfunction()
 
@@ -206,6 +219,7 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_shadow_test        tests/shadow_test.c)
     ccompose_add_test(ccompose_text_input_test    tests/text_input_test.c)
     ccompose_add_test(ccompose_wrappers_test      tests/wrappers_test.c)
+    ccompose_add_test(ccompose_task_test          tests/task_test.c)
 endif()
 
 # ---------- Install / export ----------
@@ -240,6 +254,7 @@ if(CCOMPOSE_INSTALL)
     set(CCOMPOSE_CONFIG_IN "${CMAKE_CURRENT_BINARY_DIR}/ccomposeConfig.cmake.in")
     file(WRITE  "${CCOMPOSE_CONFIG_IN}" "@PACKAGE_INIT@\n")
     file(APPEND "${CCOMPOSE_CONFIG_IN}" "include(CMakeFindDependencyMacro)\n")
+    file(APPEND "${CCOMPOSE_CONFIG_IN}" "find_dependency(Threads)\n")
     file(APPEND "${CCOMPOSE_CONFIG_IN}"
         "if(@CCOMPOSE_BACKEND_RAYLIB@)\n"
         "    find_dependency(raylib @CCOMPOSE_RAYLIB_VERSION@)\n"

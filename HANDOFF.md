@@ -78,6 +78,6 @@ The Windows app has not been released. It goes out as the next version, 0.5.1 or
 ## Useful facts
 
 - The GUI binary is `build/bin/muslimtify-gui(.exe)`. `--screenshot=PATH --screen=today|week|preferences --theme=light|dark` renders one frame to a PNG and exits, which is handy for checking a build without clicking.
-- ccompose v0.1.10 and raylib 5.5 are vendored in `vendor/` and always used, never a system raylib. raylib's CMake project enables C++, so a C++ compiler must be present, which MSVC is.
+- ccompose v0.1.11 and raylib 5.5 are vendored in `vendor/` and always used, never a system raylib. raylib's CMake project enables C++, so a C++ compiler must be present, which MSVC is.
 - CI (`ci.yml`) runs on pull requests into `main` only: gcc and clang on Linux x86_64, gcc on aarch64, MSVC x64 (build and test) and MSVC ARM64 (build only), clang-format 21, and the packaging version check.
 - The app, the CLI and the daemon share `config.json`. Every GUI action that changes it calls `muslimtify_reload` first.

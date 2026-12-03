@@ -5,7 +5,7 @@
 set(CCOMPOSE_BUILD_EXAMPLES OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(CCOMPOSE_INSTALL OFF CACHE BOOL "" FORCE)
-# ccompose v0.1.10 and the raylib 5.5 it builds on are vendored, so the GUI builds
+# ccompose v0.1.11 and the raylib 5.5 it builds on are vendored, so the GUI builds
 # offline, as the Debian PPA and Fedora COPR builders require. raylib always comes
 # from vendor/, never from a system install of another version.
 #
@@ -45,7 +45,7 @@ set(FETCHCONTENT_SOURCE_DIR_CCOMPOSE ${PROJECT_SOURCE_DIR}/vendor/ccompose
     CACHE PATH "" FORCE)
 FetchContent_Declare(ccompose
     GIT_REPOSITORY https://github.com/rizukirr/ccompose.git
-    GIT_TAG v0.1.10
+    GIT_TAG v0.1.11
     GIT_SHALLOW TRUE)
 FetchContent_MakeAvailable(ccompose)
 

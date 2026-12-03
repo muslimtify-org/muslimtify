@@ -37,7 +37,7 @@ Requires:       libXinerama
 Requires:       libXcursor
 Requires:       libXi
 # ccompose and raylib are compiled in from vendor/.
-Provides:       bundled(ccompose) = 0.1.10
+Provides:       bundled(ccompose) = 0.1.11
 Provides:       bundled(raylib) = 5.5
 
 %description gui

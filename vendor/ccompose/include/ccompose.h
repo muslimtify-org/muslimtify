@@ -115,6 +115,7 @@
 #include "ccompose/scroll.h"
 #include "ccompose/shadow.h"
 #include "ccompose/sugar.h"
+#include "ccompose/task.h"
 #include "ccompose/text.h"
 #include "ccompose/text_input.h"
 #include "ccompose/transition.h"

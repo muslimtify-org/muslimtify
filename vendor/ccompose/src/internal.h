@@ -32,6 +32,13 @@ extern Font cc__fonts[CC_MAX_FONTS];
 extern int cc__font_count;
 #endif
 
+/* ---------- task.c ---------- */
+
+/* Run the done callbacks of finished tasks. Called by CC_Begin. */
+void cc__task_poll(void);
+/* Cancel every task and stop the workers. Called by CC_Shutdown. */
+void cc__task_shutdown(void);
+
 /* ---------- intern.c ---------- */
 
 void cc__intern_shutdown(void);
