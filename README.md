@@ -182,7 +182,8 @@ muslimtify daemon install
 ## Desktop app
 
 `muslimtify-gui` opens Muslimtify in a window. It shows today's prayers on a sky
-dial that follows the sun, the week ahead, and every setting the CLI has:
+dial that follows the sun, a table of the week ahead, any month, or a range of
+dates picked from a calendar, and every setting the CLI has:
 reminders before and after the Adhan, the adhan sound, location and GPS, the
 calculation method and the daemon service. Open it from your application menu as
 **Muslimtify**, or run `muslimtify-gui`.

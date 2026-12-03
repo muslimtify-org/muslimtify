@@ -84,11 +84,12 @@ fi
 %{_datadir}/muslimtify/fonts/
 
 %changelog
-* Tue Dec 01 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.5.0-1
-- Add muslimtify-gui, a desktop app shipped as its own package: today's prayers on a sky dial that follows the sun, the week ahead, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+* Thu Dec 03 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.5.0-1
+- Add muslimtify-gui, a desktop app shipped as its own package: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
 - The app appears as Muslimtify in the application menu, and its light or dark theme and text size are kept in gui.json beside config.json
 - The app, the CLI and the daemon share config.json and can run at the same time without losing each other's changes
 - The ccompose UI toolkit and raylib 5.5 are vendored, so the app builds without network access
+- The prayer time library is updated to prayertimes.h v0.2.5: a day computes about three times faster, and inside the polar circle every calculation method now gives times by following latitude 45, where most methods gave none
 
 * Tue Nov 10 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.4.5-1
 - Add 'notification --after <prayer|--all> <minutes...>' for reminders that fire a number of minutes after the Adhan, stored per prayer as after_reminders in the config and off by default
