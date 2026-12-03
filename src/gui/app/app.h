@@ -50,8 +50,7 @@ typedef struct {
   MuslimtifyError gps_error; // the last failed GPS switch-on, MUSLIMTIFY_OK when none
   float prefs_scroll_y;      // CC_Scroll state lives here too
   int prefs_section;         // the Preferences section the drawer shows
-  BusyJob busy;              // queued, or running on the worker thread
-  bool busy_running;
+  BusyJob busy;              // running on a ccompose task
   char toast[256];
   bool toast_error;
   double toast_until; // GetTime() deadline
@@ -71,11 +70,9 @@ int app_custom_months(const AppState *s);
 void app_toast(AppState *s, MuslimtifyError err, const char *ok_message);
 // Stop a playing adhan and toast the outcome.
 void app_stop_adhan(AppState *s);
-// Queue a busy job unless one is already queued or running.
+// Start a busy job on a worker thread unless one is already running, so the window keeps drawing.
+// Its result is taken up in the CC_Begin after it returns.
 void app_queue(AppState *s, BusyJob job);
-// Called once a frame: starts the queued job on a worker thread, so the window keeps drawing while
-// it runs, and takes up its result once it is done.
-void app_run_busy(AppState *s);
 // True while the test adhan plays, which is when it can be stopped.
 bool app_adhan_playing(const AppState *s);
 

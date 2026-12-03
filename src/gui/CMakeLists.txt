@@ -118,10 +118,7 @@ foreach(target muslimtify_gui_lib muslimtify-gui)
     if(CMAKE_C_COMPILER_ID STREQUAL "Clang")
         target_compile_options(${target} PRIVATE -Wno-c2y-extensions)
     endif()
-    if(MSVC)
-        # app.c uses <stdatomic.h>, which MSVC gates behind this flag.
-        target_compile_options(${target} PRIVATE /experimental:c11atomics)
-    else()
+    if(NOT MSVC)
         target_compile_options(
             ${target} PRIVATE -Wno-pedantic -Wno-missing-braces)
     endif()

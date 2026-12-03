@@ -1,10 +1,8 @@
 #include "app.h"
 #include "actions.h"
 #include "parse.h"
-#include <stdatomic.h>
 #include <stdio.h>
 #include <string.h>
-#include <threads.h>
 #include <time.h>
 
 #define TOAST_SECONDS 3.0
@@ -45,27 +43,27 @@ MuslimtifyError app_open(AppState *s) {
   fill_edits(s);
   app_refresh(s);
   if (muslimtify_location_needs_detect(s->mt)) {
-    s->busy = BUSY_DETECT;
+    app_queue(s, BUSY_DETECT);
   }
   return MUSLIMTIFY_OK;
 }
 
-// One busy job at a time. The worker opens its own handle, so it shares no memory with the window
-// but this record, which the window reads only after `done` is set.
+// One busy job at a time, run by CC_Spawn. The worker opens its own handle, so it shares no memory
+// with the window but this record, which the window reads only in job_done.
 typedef struct {
   BusyJob kind;
   MuslimtifyError err;
   MuslimtifyDetection det;
   bool fix;
   bool stopped; // the window stopped the test adhan
-  atomic_bool done;
 } Job;
 
 static Job job;
-static thrd_t worker;
 
-static int run_job(void *arg) {
-  Job *j = arg;
+static void run_job(CC_Task task, void *arg) {
+  (void)task;
+  (void)arg;
+  Job *j = &job;
   Muslimtify *mt = NULL;
   j->err = muslimtify_open(&mt);
   if (j->err == MUSLIMTIFY_OK) {
@@ -91,16 +89,12 @@ static int run_job(void *arg) {
     }
     muslimtify_close(mt);
   }
-  atomic_store(&j->done, true);
-  return 0;
 }
 
 void app_close(AppState *s) {
-  // A playing test adhan would hold the exit for minutes.
-  if (s->busy_running) {
+  // CC_Shutdown waits for the job, and a playing test adhan would hold the exit for minutes.
+  if (s->busy == BUSY_TEST_ADHAN) {
     act_adhan_stop();
-    thrd_join(worker, NULL);
-    s->busy_running = false;
   }
   muslimtify_close(s->mt);
   s->mt = NULL;
@@ -229,14 +223,22 @@ void app_stop_adhan(AppState *s) {
   }
 }
 
+static void job_done(CC_Task task, void *arg);
+
 void app_queue(AppState *s, BusyJob kind) {
-  if (s->busy == BUSY_NONE) {
-    s->busy = kind;
+  if (s->busy != BUSY_NONE) {
+    return;
   }
+  job = (Job){.kind = kind};
+  if (CC_Spawn(run_job, job_done, s).id == 0) {
+    app_toast(s, MUSLIMTIFY_ERR_NO_MEMORY, NULL);
+    return;
+  }
+  s->busy = kind;
 }
 
 bool app_adhan_playing(const AppState *s) {
-  return s->busy_running && s->busy == BUSY_TEST_ADHAN;
+  return s->busy == BUSY_TEST_ADHAN;
 }
 
 // The toast text for a finished job, and its error after the GPS errors move to the Location card.
@@ -269,30 +271,10 @@ static const char *job_result(AppState *s, MuslimtifyError *err) {
   return NULL;
 }
 
-void app_run_busy(AppState *s) {
-  if (s->busy == BUSY_NONE) {
-    return;
-  }
-  if (!s->busy_running) {
-    job.kind = s->busy;
-    job.err = MUSLIMTIFY_OK;
-    job.det = (MuslimtifyDetection){0};
-    job.fix = false;
-    job.stopped = false;
-    atomic_store(&job.done, false);
-    if (thrd_create(&worker, run_job, &job) != thrd_success) {
-      s->busy = BUSY_NONE;
-      app_toast(s, MUSLIMTIFY_ERR_NO_MEMORY, NULL);
-      return;
-    }
-    s->busy_running = true;
-    return;
-  }
-  if (!atomic_load(&job.done)) {
-    return;
-  }
-  thrd_join(worker, NULL);
-  s->busy_running = false;
+// Runs on the UI thread inside CC_Begin once run_job has returned.
+static void job_done(CC_Task task, void *arg) {
+  (void)task;
+  AppState *s = arg;
   s->busy = BUSY_NONE;
   MuslimtifyError err = job.err;
   const char *ok = job_result(s, &err);

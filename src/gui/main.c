@@ -49,7 +49,7 @@ static bool handle_text_zoom(GuiConfig *cfg) {
 static const double IDLE_AFTER = 4.0;
 
 // Today animates and draws every frame. The other screens draw only when an event arrives, once
-// nothing on them can change by itself: no queued job, toast, blinking caret or recent mouse input.
+// nothing on them can change by itself: no busy job, toast, blinking caret or recent mouse input.
 static bool needs_frames(const AppState *s, double last_input) {
   bool typing = ui_text_field_take_focus();
   if (s->busy != BUSY_NONE) {
@@ -205,7 +205,6 @@ int main(int argc, char **argv) {
       EnableEventWaiting();
     }
     CC_End();
-    app_run_busy(&s);
 
     if (theme.dark != s.cfg.prefer_dark || theme.text_scale != s.cfg.text_scale) {
       theme = theme_make(s.cfg.prefer_dark, s.cfg.text_scale);
