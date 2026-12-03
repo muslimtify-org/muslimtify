@@ -194,20 +194,17 @@ static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
           const MuslimtifyDay *d = &s->range[c];
           bool today = is_today(d, now);
           CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
-          char tm[MUSLIMTIFY_TIME_STR_SIZE], shift[16];
+          char tm[MUSLIMTIFY_TIME_STR_SIZE];
           muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
-          ui_week_shift(d, c > 0 ? &s->range[c - 1] : NULL, i, shift, sizeof shift);
           float r = last ? RADIUS_SM : 0;
           Row(ui_id(rid, "c", (int)c),
               .layout =
                   {.sizing = {GrowMinMax(GRID_DAY_W, 0), Fit()},
                    .padding = PadSymmetric(SPACE_3, SPACE_3),
-                   .childGap = SPACE_2,
                    .childAlignment = {.y = AlignYCenter()}},
               .backgroundColor = day_fill(t, today),
               .cornerRadius = RadiusOnly(.bottomLeft = r, .bottomRight = r)) {
             ui_text(t, tm, (TextProps){.role = TEXT_BODY, .color = ink});
-            ui_text(t, shift, (TextProps){.role = TEXT_MICRO, .color = ink, .alpha = 0.55f});
           }
         }
       }

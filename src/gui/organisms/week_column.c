@@ -12,21 +12,3 @@ void ui_week_day_text(
   strftime(name, name_cap, "%a", &d);
   strftime(date, date_cap, "%d %b", &d);
 }
-
-static int minutes_of(const MuslimtifyTime *t) {
-  return t->hour * 60 + t->minute + t->day_offset * 1440;
-}
-
-void ui_week_shift(
-    const MuslimtifyDay *day, const MuslimtifyDay *prev, int prayer, char *out, size_t cap
-) {
-  out[0] = '\0';
-  const MuslimtifyTime *pt = &day->prayers[prayer].time;
-  if (prev == NULL || !pt->valid || !prev->prayers[prayer].time.valid) {
-    return;
-  }
-  int d = minutes_of(pt) - minutes_of(&prev->prayers[prayer].time);
-  if (d != 0) {
-    snprintf(out, cap, "%+d", d);
-  }
-}
