@@ -9,7 +9,6 @@
 #include <time.h>
 
 enum {
-  DAY_COLUMNS_MAX = 7,
   DATE_FIELD_W = 130,
   TABLE_DAY_W = 130,
   TABLE_DAY_NUMBER_W = 64,
@@ -124,8 +123,13 @@ static void week_controls(AppState *s, const Theme *t, const struct tm *now) {
       month_picker(s, t, now);
     }
     if (s->range_mode == RANGE_CUSTOM) {
-      int ev = ui_text_field(t, "week.start", &s->range_start, "yyyy-mm-dd", false);
-      ev |= ui_text_field(t, "week.end", &s->range_end, "yyyy-mm-dd", false);
+      int ev = 0;
+      Row("week.start.w", .layout = {.sizing = {Fixed(DATE_FIELD_W), Fit()}}) {
+        ev |= ui_text_field(t, "week.start", &s->range_start, "yyyy-mm-dd", true);
+      }
+      Row("week.end.w", .layout = {.sizing = {Fixed(DATE_FIELD_W), Fit()}}) {
+        ev |= ui_text_field(t, "week.end", &s->range_end, "yyyy-mm-dd", true);
+      }
       bool apply = ui_button(t, "week.apply", "Apply", (ButtonProps){.kind = BUTTON_SOFT});
       if (apply || (ev & CC_TEXT_INPUT_SUBMITTED) != 0) {
         app_refresh(s);
@@ -149,7 +153,7 @@ static CC_Color day_fill(const Theme *t, bool today) {
   return today ? theme_glass(t->c.secondary) : theme_alpha(t->c.surface, 0);
 }
 
-// A week or a short custom range: the days across the top, the prayers down the side.
+// The week: the days across the top, the prayers down the side.
 static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
   Column("week.grid", .layout = {.sizing = {Grow(), Fit()}}) {
     Row("week.ghead", .layout = {.sizing = {Grow(), Fit()}}) {
@@ -313,7 +317,7 @@ void screen_week(AppState *s, const Theme *t) {
             (TextProps){.role = TEXT_BODY}
         );
       }
-    } else if (s->range_mode != RANGE_MONTH && s->range_count <= DAY_COLUMNS_MAX) {
+    } else if (s->range_mode == RANGE_WEEK) {
       week_grid(s, t, &now);
     } else {
       week_table(s, t, &now);
