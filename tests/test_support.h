@@ -153,6 +153,17 @@ static inline bool test_has_posix_modes(void) {
 #endif
 }
 
+/* Whether file modes stop this process. Root ignores them, so a test that
+ * expects a read-only path to refuse a write skips under root, as package
+ * builds in a root chroot or container run it. */
+static inline bool test_modes_enforced(void) {
+#ifdef _WIN32
+  return false;
+#else
+  return geteuid() != 0;
+#endif
+}
+
 /* Whether a test can create a symbolic link without a special privilege. */
 static inline bool test_can_symlink(void) {
 #ifdef _WIN32

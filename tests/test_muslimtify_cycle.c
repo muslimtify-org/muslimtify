@@ -481,9 +481,8 @@ static void test_cache_gone_and_unwritable(void) {
   check_bool("the deleted cache stays deleted", !platform_file_exists(cache_get_path()));
   cache_delete_during_notify = false;
 
-  // The cache directory is read-only, so the cache cannot be written. (Root
-  // ignores directory modes, so under root this part proves nothing.)
-  if (test_has_posix_modes()) {
+  // The cache directory is read-only, so the cache cannot be written.
+  if (test_modes_enforced()) {
     begin(&cfg);
     char cache_dir[512];
     snprintf(cache_dir, sizeof(cache_dir), "%s/muslimtify", tmpdir);
@@ -493,7 +492,7 @@ static void test_cache_gone_and_unwritable(void) {
     check_bool("the prayer was still announced", sent_count == 1 && cycle.notifications == 1);
     test_chmod(cache_dir, 0700);
   } else {
-    printf("  SKIP: file modes mean nothing here\n");
+    printf("  SKIP: file modes do not stop this process\n");
   }
 }
 
