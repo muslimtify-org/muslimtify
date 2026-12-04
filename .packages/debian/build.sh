@@ -36,6 +36,11 @@ sudo mount --bind /sys "$CHROOT_DIR/sys"
 sudo mount --bind /dev "$CHROOT_DIR/dev"
 sudo mount --bind /dev/pts "$CHROOT_DIR/dev/pts"
 
+# The chroot shares the host's network but keeps the resolver it was created
+# with, which goes stale when the host changes resolver (for example a
+# systemd-resolved stub that is no longer running). Use the host's on every run.
+sudo cp --remove-destination -L /etc/resolv.conf "$CHROOT_DIR/etc/resolv.conf"
+
 # --- Step 3: Copy source into chroot ---
 sudo mkdir -p "$CHROOT_DIR/build"
 sudo mount --bind "$PROJECT_DIR" "$CHROOT_DIR/build"
