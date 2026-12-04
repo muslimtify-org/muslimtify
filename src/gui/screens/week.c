@@ -43,6 +43,15 @@ static bool is_today(const MuslimtifyDay *d, const struct tm *now) {
   return d->year == now->tm_year + 1900 && d->month == now->tm_mon + 1 && d->day == now->tm_mday;
 }
 
+// A prayer's time for a table cell, with " *" when it is the next prayer.
+static void cell_time(const AppState *s, const MuslimtifyDay *d, int i, char *out, size_t size) {
+  char tm[MUSLIMTIFY_TIME_STR_SIZE];
+  muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
+  bool next = s->next.prayer == (MuslimtifyPrayerType)i &&
+              s->next.time.instant == d->prayers[i].time.instant;
+  snprintf(out, size, next ? "%s *" : "%s", tm);
+}
+
 static void seed_custom_range(AppState *s) {
   if (s->range_count == 0) {
     return;
@@ -247,8 +256,8 @@ static void week_grid(const AppState *s, const Theme *t, const struct tm *now) {
           const MuslimtifyDay *d = &s->range[c];
           bool today = is_today(d, now);
           CC_Color ink = today ? t->c.on_secondary : t->c.on_surface;
-          char tm[MUSLIMTIFY_TIME_STR_SIZE];
-          muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
+          char tm[MUSLIMTIFY_TIME_STR_SIZE + 2];
+          cell_time(s, d, i, tm, sizeof tm);
           float r = last ? (float)RADIUS_SM : 0.0f;
           Row(ui_id(rid, "c", (int)c),
               .layout =
@@ -353,8 +362,8 @@ static void week_table(const AppState *s, const Theme *t, const struct tm *now) 
               (TextProps){.role = TEXT_BODY_STRONG, .color = ink}
           );
           for (int i = 0; i < MUSLIMTIFY_PRAYER_COUNT; i++) {
-            char tm[MUSLIMTIFY_TIME_STR_SIZE];
-            muslimtify_format_time(&d->prayers[i].time, s->time_format, tm, sizeof tm);
+            char tm[MUSLIMTIFY_TIME_STR_SIZE + 2];
+            cell_time(s, d, i, tm, sizeof tm);
             table_cell(
                 t,
                 ui_id(id, "c", i),
