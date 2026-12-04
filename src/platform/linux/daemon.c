@@ -146,7 +146,7 @@ int build_service_unit(const char *binary_path, char *buffer, size_t buffer_size
                          "\n"
                          "[Service]\n"
                          "Type=simple\n"
-                         "ExecStart=%s daemon run\n"
+                         "ExecStart=%s\n"
                          "Restart=on-failure\n"
                          "RestartSec=5\n"
                          "\n"
@@ -179,7 +179,7 @@ const char *daemon_find_binary(const char *const *candidates, size_t count) {
 }
 
 // The program the service will run. The caller does not choose it: it is the
-// muslimtify program found in a fixed list of places, so a frontend can never
+// muslimtifyd program found in a fixed list of places, so a frontend can never
 // install itself, or anything else, as the service. A test passes a path of its
 // own. Returns NULL, after logging why, when there is no usable program.
 static const char *resolve_daemon_binary(const char *binary_path, char *sibling, size_t cap) {
@@ -190,24 +190,24 @@ static const char *resolve_daemon_binary(const char *binary_path, char *sibling,
     return NULL;
   }
 
-  // Beside the running program first: that is the command line tool itself, a
-  // frontend installed next to it, or a build run from its build directory.
+  // Beside the running program first: that is the command line tool or the
+  // desktop app installed next to it, or a build run from its build directory.
   // Then where this build installs to, then the usual system locations.
   const char *candidates[4];
   size_t count = 0;
   const char *dir = platform_exe_dir();
   if (dir && dir[0] != '\0') {
-    int n = snprintf(sibling, cap, "%s/muslimtify", dir);
+    int n = snprintf(sibling, cap, "%s/muslimtifyd", dir);
     if (n > 0 && (size_t)n < cap)
       candidates[count++] = sibling;
   }
-  candidates[count++] = MUSLIMTIFY_INSTALL_BINDIR "/muslimtify";
-  candidates[count++] = "/usr/local/bin/muslimtify";
-  candidates[count++] = "/usr/bin/muslimtify";
+  candidates[count++] = MUSLIMTIFY_INSTALL_BINDIR "/muslimtifyd";
+  candidates[count++] = "/usr/local/bin/muslimtifyd";
+  candidates[count++] = "/usr/bin/muslimtifyd";
 
   const char *found = daemon_find_binary(candidates, count);
   if (!found)
-    MT_LOGF(MT_LOG_ERROR, "Error: Cannot find the muslimtify program in any known location");
+    MT_LOGF(MT_LOG_ERROR, "Error: Cannot find the muslimtifyd program in any known location");
   return found;
 }
 

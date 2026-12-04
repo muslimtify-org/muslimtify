@@ -103,7 +103,7 @@ static void setup(void) {
   fclose(f);
   chmod(script, 0755);
 
-  snprintf(daemon_bin, sizeof(daemon_bin), "%s/muslimtify", fake_dir);
+  snprintf(daemon_bin, sizeof(daemon_bin), "%s/muslimtifyd", fake_dir);
   snprintf(not_executable, sizeof(not_executable), "%s/not-executable", fake_dir);
   const char *stand_in[2] = {daemon_bin, not_executable};
   const mode_t stand_in_mode[2] = {0755, 0644};
@@ -168,7 +168,7 @@ static void test_install(void) {
   char unit[4096];
   read_file(unit_file, unit, sizeof(unit));
   char expected_exec[2048];
-  snprintf(expected_exec, sizeof(expected_exec), "ExecStart=\"%s\" daemon run\n", daemon_bin);
+  snprintf(expected_exec, sizeof(expected_exec), "ExecStart=\"%s\"\n", daemon_bin);
   check_bool("unit runs the given binary", strstr(unit, expected_exec) != NULL);
   check_bool("systemd reloaded", log_has("--user daemon-reload"));
   check_bool("service enabled and started", log_has("--user enable --now muslimtify.service"));
@@ -194,10 +194,10 @@ static void test_install(void) {
   if (search_err == MUSLIMTIFY_OK) {
     const char *slash = strrchr(result.binary_path, '/');
     check_bool("a program was chosen", result.binary_path[0] == '/');
-    check_bool("it is named muslimtify", slash != NULL && strcmp(slash + 1, "muslimtify") == 0);
+    check_bool("it is named muslimtifyd", slash != NULL && strcmp(slash + 1, "muslimtifyd") == 0);
     check_bool("it is executable", access(result.binary_path, X_OK) == 0);
     char expected[4096];
-    snprintf(expected, sizeof(expected), "ExecStart=\"%s\" daemon run\n", result.binary_path);
+    snprintf(expected, sizeof(expected), "ExecStart=\"%s\"\n", result.binary_path);
     read_file(unit_file, unit, sizeof(unit));
     check_bool("the unit runs the chosen program", strstr(unit, expected) != NULL);
   } else {
@@ -228,7 +228,7 @@ static void test_install_failures(void) {
 
   fake_fails("is-enabled:muslimtify.timer");
   muslimtify_set_log_handler(NULL, NULL);
-  const char *bad_binaries[] = {"", "/no/such/dir/muslimtify", not_executable, fake_dir};
+  const char *bad_binaries[] = {"", "/no/such/dir/muslimtifyd", not_executable, fake_dir};
   const char *bad_labels[] = {"an empty binary", "a missing binary", "a non-executable file",
                               "a directory"};
   for (size_t i = 0; i < sizeof(bad_binaries) / sizeof(bad_binaries[0]); i++) {

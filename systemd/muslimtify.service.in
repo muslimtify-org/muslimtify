@@ -4,7 +4,7 @@ After=network-online.target
 
 [Service]
 Type=simple
-ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/muslimtify daemon run
+ExecStart=@CMAKE_INSTALL_FULL_BINDIR@/muslimtifyd
 Restart=on-failure
 RestartSec=5
 

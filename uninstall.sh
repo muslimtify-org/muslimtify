@@ -113,6 +113,7 @@ else
 fi
 
 for file in \
+    "$INSTALL_PREFIX/bin/muslimtifyd" \
     "$INSTALL_PREFIX/bin/muslimtify-gui" \
     "$INSTALL_PREFIX/share/applications/muslimtify.desktop" \
     "$INSTALL_PREFIX/share/muslimtify/muslimtify.png" \
@@ -191,7 +192,7 @@ Manual uninstall reference (if you prefer doing it yourself):
   systemctl --user daemon-reload
 
   # 3. Remove the binaries (requires sudo)
-  sudo rm -f /usr/local/bin/muslimtify /usr/local/bin/muslimtify-gui
+  sudo rm -f /usr/local/bin/muslimtify /usr/local/bin/muslimtifyd /usr/local/bin/muslimtify-gui
 
   # 4. Remove the adhan, the app's fonts and icons (requires sudo)
   sudo rm -f /usr/local/share/muslimtify/adhan.mp3 /usr/local/share/muslimtify/muslimtify.png

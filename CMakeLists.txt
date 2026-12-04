@@ -214,6 +214,9 @@ endif()
 
 # -- Presentation layers ------------------------------------------------------
 
+if(NOT WIN32)
+    add_subdirectory(src/daemon)
+endif()
 add_subdirectory(src/cli)
 if(BUILD_GUI)
     add_subdirectory(src/gui)
@@ -253,10 +256,10 @@ if(BUILD_TESTING)
 
         add_executable(test_daemon_loop
             tests/test_daemon_loop.c
-            src/cli/daemon_loop.c
+            src/daemon/daemon_loop.c
         )
         muslimtify_set_target_defaults(test_daemon_loop)
-        target_include_directories(test_daemon_loop PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+        target_include_directories(test_daemon_loop PRIVATE ${PROJECT_SOURCE_DIR}/src/daemon)
         target_compile_definitions(test_daemon_loop PRIVATE MUSLIMTIFY_DAEMON_LOOP_TEST)
         add_test(NAME daemon_loop COMMAND test_daemon_loop)
 
@@ -264,7 +267,7 @@ if(BUILD_TESTING)
         # the platform interface headers and its own headers. Each layer directory
         # is listed here, so adding one means adding it to this line.
         add_test(NAME layers
-            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_layers.sh ${PROJECT_SOURCE_DIR} src/cli src/gui)
+            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_layers.sh ${PROJECT_SOURCE_DIR} src/cli src/daemon src/gui)
         add_test(NAME gui_atomic
             COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_gui_atomic.sh ${PROJECT_SOURCE_DIR})
     endif()
@@ -435,19 +438,22 @@ endif()
 
 # -- Install ------------------------------------------------------------------
 
+# The `daemon` component: what notifications need, whichever frontend set the
+# service up. The adhan, the icon a notification shows, and on Linux the unit
+# that runs muslimtifyd.
 install(FILES assets/adhan.mp3
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/)
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/ COMPONENT daemon)
 
 if(WIN32)
     install(FILES assets/muslimtify.ico
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/ COMPONENT daemon)
 else()
     install(FILES assets/muslimtify.png
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps/)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps/ COMPONENT daemon)
     install(FILES assets/muslimtify.png
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps/)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps/ COMPONENT daemon)
     install(FILES ${CMAKE_BINARY_DIR}/systemd/muslimtify.service
-        DESTINATION lib/systemd/user/)
+        DESTINATION lib/systemd/user/ COMPONENT daemon)
 endif()
 
 
@@ -456,7 +462,7 @@ if(WIN32)
     muslimtify_set_target_defaults(muslimtify-service)
     target_link_libraries(muslimtify-service
         muslimtify_core ole32 runtimeobject CURL::libcurl)
-    install(TARGETS muslimtify-service DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(TARGETS muslimtify-service DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT daemon)
 
     # The programs whose DLLs are copied beside them. muslimtify-gui is one when
     # it is built.

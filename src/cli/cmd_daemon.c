@@ -1,7 +1,10 @@
+#define _POSIX_C_SOURCE 200809L
+
 #include "cli_internal.h"
-#include "daemon_loop.h"
+#include "platform.h"
 #include "util.h"
 #include <stdio.h>
+#include <unistd.h>
 
 // Auto-detect location and calculation method only when the config still needs
 // a location, the same condition the check cycle uses. Coordinates and a method
@@ -111,10 +114,22 @@ static int daemon_uninstall_handler(int argc, char **argv) {
   return 0;
 }
 
+// Unit files written before muslimtifyd existed run `muslimtify daemon run`, so
+// it hands over to muslimtifyd: the one beside this program, then from PATH.
 static int daemon_run_handler(int argc, char **argv) {
   (void)argc;
   (void)argv;
-  return run_daemon_loop();
+  char name[] = "muslimtifyd";
+  char *args[] = {name, NULL};
+  const char *dir = platform_exe_dir();
+  if (dir && dir[0] != '\0') {
+    char path[PLATFORM_PATH_MAX];
+    snprintf(path, sizeof(path), "%s/%s", dir, name);
+    execv(path, args);
+  }
+  execvp(name, args);
+  perror("muslimtify: cannot start muslimtifyd");
+  return 1;
 }
 
 static const CommandEntry daemon_commands[] = {

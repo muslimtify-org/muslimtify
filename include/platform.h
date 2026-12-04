@@ -207,7 +207,7 @@ typedef struct {
 
 /**
  * Register the background service for the current user and start it. On Linux
- * the service runs `binary_path daemon run` under systemd. On Windows it is a
+ * the service runs binary_path, muslimtifyd, under systemd. On Windows it is a
  * scheduled task that runs binary_path, the muslimtify-service.exe helper, once
  * a minute, and the toast activator is registered as well. A NULL binary_path,
  * which is what every caller but a test passes, means the program found in a

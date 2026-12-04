@@ -2,16 +2,32 @@
 
 #include "daemon_loop.h"
 
+#include <errno.h>
+#include <fcntl.h>
 #include <time.h>
+#include <unistd.h>
 
 int seconds_until_next_minute(time_t now) {
   return (int)(60 - now % 60);
+}
+
+int daemon_lock(const char *path) {
+  int fd = open(path, O_RDWR | O_CREAT | O_CLOEXEC, 0600);
+  if (fd < 0)
+    return DAEMON_LOCK_ERROR;
+  struct flock lock = {.l_type = F_WRLCK, .l_whence = SEEK_SET};
+  if (fcntl(fd, F_SETLK, &lock) == 0)
+    return fd;
+  int err = errno;
+  close(fd);
+  return err == EACCES || err == EAGAIN ? DAEMON_LOCK_HELD : DAEMON_LOCK_ERROR;
 }
 
 #ifndef MUSLIMTIFY_DAEMON_LOOP_TEST
 
 #include "muslimtify_cycle.h"
 #include "notification.h"
+#include "platform.h"
 
 #include <signal.h>
 #include <stdio.h>
@@ -40,6 +56,20 @@ static void sleep_to_next_minute(const sigset_t *unblocked) {
 }
 
 int run_daemon_loop(void) {
+  // Two daemons would each send every notification. The lock is the process's
+  // until it exits, so a crash never leaves it held.
+  const char *dir = platform_cache_dir();
+  char lock_path[PLATFORM_PATH_MAX];
+  snprintf(lock_path, sizeof(lock_path), "%s/daemon.lock", dir);
+  int lock =
+      dir[0] != '\0' && platform_mkdir_p(dir) == 0 ? daemon_lock(lock_path) : DAEMON_LOCK_ERROR;
+  if (lock == DAEMON_LOCK_HELD) {
+    printf("muslimtify daemon: another daemon is already running, exiting\n");
+    return 0;
+  }
+  if (lock == DAEMON_LOCK_ERROR)
+    fprintf(stderr, "muslimtify daemon: cannot lock %s, running without it\n", lock_path);
+
   struct sigaction sa;
   sa.sa_handler = handle_stop_signal;
   sigemptyset(&sa.sa_mask);
@@ -77,6 +107,8 @@ int run_daemon_loop(void) {
 
   printf("muslimtify daemon: stopped\n");
   fflush(stdout);
+  if (lock >= 0)
+    close(lock);
   return 0;
 }
 
