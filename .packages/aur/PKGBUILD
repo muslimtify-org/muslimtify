@@ -1,38 +1,31 @@
 # Maintainer: Rizki Rakasiwi <rizkirr.xyz@gmail.com>
-pkgbase=muslimtify
-pkgname=('muslimtify' 'muslimtify-gui')
+pkgname=muslimtify
 pkgver=0.5.0
 pkgrel=1
-pkgdesc="An Islamic prayer time notification daemon for Linux"
+pkgdesc="An Islamic prayer time notification daemon for Linux, with a command line tool and a desktop app"
 arch=('x86_64' 'aarch64')
 url="https://github.com/muslimtify-org/muslimtify"
 license=('GPL-3.0-only')
+# raylib's GLFW loads the X11 libraries at run time, so they are not picked up from the binary.
+depends=('libnotify' 'curl' 'libglvnd' 'glu' 'libx11' 'libxrandr' 'libxinerama' 'libxcursor'
+         'libxi')
 makedepends=('cmake' 'pkgconf' 'libnotify' 'curl' 'libx11' 'libxrandr' 'libxinerama'
              'libxcursor' 'libxi' 'mesa' 'glu')
-source=("$pkgbase-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
+install=muslimtify.install
+source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
 sha256sums=('fb41f7260bd535f3e4e26b221479537e9ca0564818e524abe4d04b90d8c914a0')
 
 build() {
-    cmake -B build -S "$pkgbase-$pkgver" \
+    cmake -B build -S "$pkgname-$pkgver" \
         -DCMAKE_BUILD_TYPE=Release \
         -DCMAKE_INSTALL_PREFIX=/usr
     cmake --build build
 }
 
-package_muslimtify() {
-    depends=('libnotify' 'curl')
-    install=muslimtify.install
-    DESTDIR="$pkgdir" cmake --install build --component Unspecified
+package() {
+    DESTDIR="$pkgdir" cmake --install build
 
     # Ship a user preset so the service auto-enables for each user.
     install -Dm644 /dev/stdin \
         "$pkgdir/usr/lib/systemd/user-preset/90-muslimtify.preset" <<<'enable muslimtify.service'
-}
-
-package_muslimtify-gui() {
-    pkgdesc="Desktop app for Muslimtify: today's prayers, the week ahead and every setting in one window"
-    # raylib's GLFW loads the X11 libraries at run time, so they are not picked up from the binary.
-    depends=("muslimtify=$pkgver" 'libnotify' 'curl' 'libglvnd' 'glu' 'libx11' 'libxrandr'
-             'libxinerama' 'libxcursor' 'libxi')
-    DESTDIR="$pkgdir" cmake --install build --component gui
 }

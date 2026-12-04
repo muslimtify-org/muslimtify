@@ -23,13 +23,6 @@ BuildRequires:  desktop-file-utils
 
 Requires:       libnotify
 Requires:       libcurl
-
-%description
-A daily prayer notification daemon for Muslims on Windows and Linux, supporting 21 global standard calculation methods, all madzhab, all country.
-
-%package gui
-Summary:        Desktop app for Muslimtify
-Requires:       %{name}%{?_isa} = %{version}-%{release}
 # raylib's GLFW loads the X11 libraries at run time, so rpm does not find them in the binary.
 Requires:       libX11
 Requires:       libXrandr
@@ -40,8 +33,8 @@ Requires:       libXi
 Provides:       bundled(ccompose) = 0.1.11
 Provides:       bundled(raylib) = 5.5
 
-%description gui
-Today's prayers on a sky dial, the week ahead and every Muslimtify setting in one window. It reads and writes the same configuration as the muslimtify command and its daemon.
+%description
+A daily prayer notification daemon for Muslims on Windows and Linux, supporting 21 global standard calculation methods, all madzhab, all country. It comes with the muslimtify command and the muslimtify-gui desktop app, which shows today's prayers on a sky dial, the week ahead and every setting in one window.
 
 %prep
 %autosetup -n %{name}-%{version}
@@ -57,35 +50,42 @@ Today's prayers on a sky dial, the week ahead and every Muslimtify setting in on
 desktop-file-validate %{buildroot}%{_datadir}/applications/muslimtify.desktop
 
 %post
+# Enable the user service for whoever ran dnf through sudo. Without a user
+# session bus, or as plain root, print how to do it instead.
+uid=""
 if [ -n "$SUDO_USER" ] && [ "$SUDO_USER" != "root" ]; then
-    uid=$(id -u "$SUDO_USER")
-    echo "==> Setting up muslimtify daemon for $SUDO_USER..."
-    XDG_RUNTIME_DIR="/run/user/$uid" \
-        runuser -u "$SUDO_USER" -- muslimtify daemon install || true
+    uid=$(id -u "$SUDO_USER" 2>/dev/null || true)
+fi
+if [ -n "$uid" ] && [ -S "/run/user/$uid/bus" ]; then
+    echo "==> Enabling the muslimtify daemon for $SUDO_USER..."
+    runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        systemctl --user daemon-reload || true
+    runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        systemctl --user enable --now muslimtify.service || true
 else
     echo ""
-    echo "  Run 'muslimtify daemon install' to enable the prayer time daemon."
+    echo "  Run 'systemctl --user enable --now muslimtify.service' to enable the prayer time daemon."
     echo ""
 fi
 
 %files
-%license LICENSE
+%license LICENSE assets/fonts/manrope/OFL.txt
 %{_bindir}/muslimtify
-%{_datadir}/muslimtify/adhan.mp3
+%{_bindir}/muslimtifyd
+%{_bindir}/muslimtify-gui
+%{_datadir}/muslimtify/
+%{_datadir}/applications/muslimtify.desktop
 %{_datadir}/icons/hicolor/128x128/apps/muslimtify.png
 %{_datadir}/pixmaps/muslimtify.png
 %{_prefix}/lib/systemd/user/muslimtify.service
 
-%files gui
-%license LICENSE assets/fonts/manrope/OFL.txt
-%{_bindir}/muslimtify-gui
-%{_datadir}/applications/muslimtify.desktop
-%{_datadir}/muslimtify/muslimtify.png
-%{_datadir}/muslimtify/fonts/
-
 %changelog
 * Thu Dec 03 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.5.0-1
-- Add muslimtify-gui, a desktop app shipped as its own package: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+- Add muslimtify-gui, a desktop app shipped in the muslimtify package beside the CLI: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+- Move the daemon into its own program, muslimtifyd, which the CLI and the app both set up as the same muslimtify.service user service
+- A second daemon now exits at once instead of sending every notification again, and 'muslimtify daemon run', which unit files from older installs start, hands over to muslimtifyd
 - The app appears as Muslimtify in the application menu, and its light or dark theme and text size are kept in gui.json beside config.json
 - The app, the CLI and the daemon share config.json and can run at the same time without losing each other's changes
 - The ccompose UI toolkit and raylib 5.5 are vendored, so the app builds without network access

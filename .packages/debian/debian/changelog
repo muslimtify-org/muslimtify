@@ -1,6 +1,8 @@
 muslimtify (0.5.0-1) unstable; urgency=medium
 
-  * Add muslimtify-gui, a desktop app shipped as its own package: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+  * Add muslimtify-gui, a desktop app shipped in the muslimtify package beside the CLI: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+  * Move the daemon into its own program, muslimtifyd, which the CLI and the app both set up as the same muslimtify.service user service
+  * A second daemon now exits at once instead of sending every notification again, and 'muslimtify daemon run', which unit files from older installs start, hands over to muslimtifyd
   * The app appears as Muslimtify in the application menu, and its light or dark theme and text size are kept in gui.json beside config.json
   * The app, the CLI and the daemon share config.json and can run at the same time without losing each other's changes
   * The ccompose UI toolkit and raylib 5.5 are vendored, so the app builds without network access

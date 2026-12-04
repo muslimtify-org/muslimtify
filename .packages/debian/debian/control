@@ -12,14 +12,10 @@ Rules-Requires-Root: no
 
 Package: muslimtify
 Architecture: any
-Depends: ${shlibs:Depends}, ${misc:Depends}
-Description: An Islamic prayer time notification daemon for Linux
-
-Package: muslimtify-gui
-Architecture: any
-Depends: muslimtify (= ${binary:Version}), ${shlibs:Depends}, ${misc:Depends},
+Depends: ${shlibs:Depends}, ${misc:Depends},
  libx11-6, libxrandr2, libxinerama1, libxcursor1, libxi6
-Description: Desktop app for Muslimtify
- Today's prayers on a sky dial, the week ahead and every Muslimtify setting
- in one window. It reads and writes the same configuration as the muslimtify
- command and its daemon.
+Description: Islamic prayer time notifications, with a command line tool and a desktop app
+ muslimtifyd runs as a systemd user service and sends each prayer's
+ notification, reminders and adhan. The muslimtify command and the
+ muslimtify-gui desktop app, which shows today's prayers on a sky dial, the
+ week ahead and every setting in one window, both configure it.

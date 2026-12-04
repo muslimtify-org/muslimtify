@@ -71,23 +71,20 @@ Verify any download against the published checksums:
 sha256sum -c SHA256SUMS
 ```
 
-On Linux the desktop app is a separate package, `muslimtify-gui`, so a server or
-a minimal install keeps only the CLI and the daemon. Each section below shows
-both.
+The `muslimtify` package holds the command line tool, the desktop app
+`muslimtify-gui` and the daemon that sends the notifications.
 
 ### Arch Linux (AUR)
 
 ```bash
-yay -S muslimtify          # CLI and daemon
-yay -S muslimtify-gui      # the desktop app, optional
+yay -S muslimtify
 ```
 
 ### Fedora (COPR)
 
 ```bash
 sudo dnf copr enable rizukirr/muslimtify
-sudo dnf install muslimtify          # CLI and daemon
-sudo dnf install muslimtify-gui      # the desktop app, optional
+sudo dnf install muslimtify
 ```
 
 ### Debian/Ubuntu (PPA)
@@ -95,8 +92,7 @@ sudo dnf install muslimtify-gui      # the desktop app, optional
 ```bash
 sudo add-apt-repository ppa:rizukirr/muslimtify
 sudo apt update
-sudo apt install muslimtify          # CLI and daemon
-sudo apt install muslimtify-gui      # the desktop app, optional
+sudo apt install muslimtify
 ```
 
 ### Linux Source Install

@@ -146,8 +146,8 @@ endif()
 
 install(TARGETS muslimtify-gui DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT gui)
 
-# Everything the GUI installs is in the gui component, so packages can split it
-# off: cmake --install build --component gui.
+# Everything the GUI installs is in the gui component, so it can be installed on
+# its own: cmake --install build --component gui.
 
 # fonts.c looks these up under <prefix>/share/muslimtify/fonts.
 install(DIRECTORY ${PROJECT_SOURCE_DIR}/assets/fonts/

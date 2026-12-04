@@ -2,26 +2,25 @@
 
 This directory contains packaging configurations for distributing muslimtify
 across Linux distributions and Windows. Each subdirectory targets a different
-package manager and build service. On Linux each one builds two packages from
-one source: `muslimtify` (CLI and daemon) and `muslimtify-gui` (the desktop app,
-which depends on the first). They split the install with CMake components:
-`--component gui` is the app and `--component Unspecified` is the rest. Windows
+package manager and build service. On Linux each one builds one package,
+`muslimtify`, holding the CLI, the daemon `muslimtifyd` and the desktop app
+`muslimtify-gui`. Windows
 has one installer: the CLI, the service and the desktop app together, and the
 Start menu shortcut opens the app.
 
 | Directory | Target platform     | Package format | Build service       | User installs with |
 |-----------|---------------------|----------------|---------------------|--------------------|
-| `aur/`    | Arch Linux, Manjaro | PKGBUILD       | AUR (user-built)    | `yay -S muslimtify muslimtify-gui` |
-| `debian/` | Ubuntu, Debian      | `.deb`         | Launchpad PPA       | `apt install muslimtify muslimtify-gui` |
-| `fedora/` | Fedora, RHEL, CentOS| `.rpm`         | Fedora COPR         | `dnf install muslimtify muslimtify-gui` |
+| `aur/`    | Arch Linux, Manjaro | PKGBUILD       | AUR (user-built)    | `yay -S muslimtify` |
+| `debian/` | Ubuntu, Debian      | `.deb`         | Launchpad PPA       | `apt install muslimtify` |
+| `fedora/` | Fedora, RHEL, CentOS| `.rpm`         | Fedora COPR         | `dnf install muslimtify` |
 | `winget/` | Windows 10+         | Inno Setup     | GitHub Releases     | `winget install rizukirr.muslimtify` |
 
 ```
 .packages/
 ├── aur/                    # Arch Linux (AUR)
-│   ├── PKGBUILD            # Split recipe: muslimtify and muslimtify-gui from one build
+│   ├── PKGBUILD            # Build recipe
 │   ├── .SRCINFO            # Metadata parsed by the AUR web interface (auto-generated)
-│   └── muslimtify.install  # Post-install/upgrade/remove hook messages
+│   └── muslimtify.install  # Enables the user service on install and upgrade
 │
 ├── debian/                 # Debian/Ubuntu (Launchpad PPA)
 │   ├── debian/             # Standard Debian packaging directory
@@ -29,9 +28,7 @@ Start menu shortcut opens the app.
 │   │   ├── rules           # Build recipe (dh + cmake override)
 │   │   ├── changelog       # Version history — drives the package version
 │   │   ├── copyright       # License info in Debian machine-readable format
-│   │   ├── muslimtify.install      # Files of the muslimtify package
-│   │   ├── muslimtify-gui.install  # Files of the muslimtify-gui package
-│   │   ├── muslimtify.postinst     # Post-install script (prints daemon setup message)
+│   │   ├── muslimtify.postinst  # Enables the user service for the sudo user
 │   │   └── source/format   # Source package format (3.0 quilt)
 │   ├── build.sh            # Build .deb binary locally in a debootstrap chroot
 │   └── upload-ppa.sh       # Build source package, GPG-sign, upload to Launchpad
@@ -245,8 +242,8 @@ source tarball from GitHub and compiles it.
 - `.SRCINFO` — Machine-readable metadata extracted from `PKGBUILD`. The AUR web
   interface parses this, not the `PKGBUILD` itself. Must be regenerated every time
   `PKGBUILD` changes.
-- `muslimtify.install` — Optional install hooks. Contains `post_install()`,
-  `post_upgrade()`, and `post_remove()` functions that print daemon setup instructions.
+- `muslimtify.install` — Install hooks. Contains `post_install()`, `post_upgrade()` and `post_remove()` functions that
+  enable or disable the user service, or print how to.
 
 ### First-time setup
 
