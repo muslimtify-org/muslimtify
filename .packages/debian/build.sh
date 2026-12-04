@@ -61,6 +61,8 @@ deb http://archive.ubuntu.com/ubuntu ${DISTRO}-security main universe
 SOURCES
 
 export DEBIAN_FRONTEND=noninteractive
+# The host's locale is not installed in the chroot, so every perl tool warned.
+export LC_ALL=C.UTF-8
 apt-get update
 apt-get install -y --no-install-recommends \
     build-essential \
@@ -107,12 +109,12 @@ fi
 rm -f /build/.packages/debian/${PKG_NAME}_*.deb /build/.packages/debian/${PKG_NAME}-gui_*.deb \
       /build/.packages/debian/${PKG_NAME}_*.buildinfo \
       /build/.packages/debian/${PKG_NAME}_*.changes
-cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb /tmp/${PKG_NAME}-gui_${PKG_VERSION}-*.deb /build/.packages/debian/
+cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb /build/.packages/debian/
 cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.buildinfo /build/.packages/debian/ 2>/dev/null || true
 cp /tmp/${PKG_NAME}_${PKG_VERSION}-*.changes /build/.packages/debian/ 2>/dev/null || true
 
 echo '==> Build complete!'
-ls -lh /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb /tmp/${PKG_NAME}-gui_${PKG_VERSION}-*.deb
+ls -lh /tmp/${PKG_NAME}_${PKG_VERSION}-*.deb
 " 2>&1 | tee "$LOG_FILE"
 build_status=${PIPESTATUS[0]}
 set -e
