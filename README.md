@@ -9,6 +9,11 @@ Use it from the `muslimtify` command, or from the desktop app `muslimtify-gui`, 
 > [!Note]
 > Prayer time calculations are powered by [libmuslim](https://github.com/muslimtify-org/libmuslim), a portable library extracted from this project for other Muslim developers to build on.
 
+## Demo GUI and Reminder
+
+https://github.com/user-attachments/assets/5616ba47-724f-4d9f-997b-6cc4ec413d5b
+
+
 | Linux | Windows |
 | --- | --- |
 | <img width="1920" height="1080" alt="2026-07-08-202423_hyprshot" src="https://github.com/user-attachments/assets/8757b26e-e793-466f-83fc-353552456a94" /> | <img width="1920" height="1080" alt="Cuplikan layar 2026-07-07 211731" src="https://github.com/user-attachments/assets/85dd71ce-f382-423c-98ac-b6c732ee2011" /> |
