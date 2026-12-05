@@ -13,7 +13,7 @@ makedepends=('cmake' 'pkgconf' 'libnotify' 'curl' 'libx11' 'libxrandr' 'libxiner
              'libxcursor' 'libxi' 'mesa' 'glu')
 install=muslimtify.install
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('fb41f7260bd535f3e4e26b221479537e9ca0564818e524abe4d04b90d8c914a0')
+sha256sums=('012ac99010463689467fd351b1386d71ba0386731c339a6a058247697cb83af4')
 
 build() {
     cmake -B build -S "$pkgname-$pkgver" \
