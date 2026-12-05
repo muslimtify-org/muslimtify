@@ -150,3 +150,48 @@ jobs:
             Verify downloads with `sha256sum -c SHA256SUMS`.
 
             For distro-native installs (Fedora COPR, Debian `.deb`, winget) see the README.
+
+  # The Microsoft Store downloads the installer from a URL that must not redirect,
+  # and GitHub release links redirect. muslimtify.org serves the files directly:
+  # this copies them into the website's static/download/<version>/, which Vercel
+  # deploys from main. WEB_DEPLOY_TOKEN is a fine-grained token with Contents
+  # read and write on muslimtify-org/web, from an account that can bypass the
+  # ruleset on its main branch.
+  store-download:
+    name: Publish installers to muslimtify.org
+    needs: [release]
+    if: github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v7
+        with:
+          pattern: windows-*
+          path: installers
+          merge-multiple: true
+
+      - uses: actions/checkout@v5
+        with:
+          repository: muslimtify-org/web
+          token: ${{ secrets.WEB_DEPLOY_TOKEN }}
+          path: web
+
+      - name: Commit installers to the website
+        env:
+          TAG: ${{ github.ref_name }}
+        run: |
+          version="${TAG#v}"
+          dest="static/download/${version}"
+          # The Store needs the file behind a published URL to never change.
+          if [ -e "web/${dest}" ]; then
+            echo "web/${dest} already exists, leaving it unchanged"
+            exit 0
+          fi
+          mkdir -p "web/${dest}"
+          cp installers/muslimtify-"${version}"-setup-*.exe "web/${dest}/"
+          ls -l "web/${dest}"
+          cd web
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add "${dest}"
+          git commit -m "chore: add the ${version} Windows installers for the Microsoft Store"
+          git push
