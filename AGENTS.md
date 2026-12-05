@@ -1,6 +1,6 @@
 # AGENTS.md
 
-Playbook for agents working in Muslimtify — a C11 CLI that calculates prayer times locally and delivers desktop notifications on Linux and Windows. Read `README.md` for features and CLI usage, and mirror its command names.
+Playbook for agents working in Muslimtify — a C11 CLI that calculates prayer times locally and delivers desktop notifications on Linux and Windows. Read `README.md` for features and the command reference at https://www.muslimtify.org/docs/command for CLI usage, and mirror its command names.
 
 ## Toolchain
 - **C11**, no compiler extensions (`CMAKE_C_STANDARD 11`, `CMAKE_C_EXTENSIONS OFF`). GCC/Clang on Linux, MSVC (`/W4`) on Windows.
