@@ -10,5 +10,15 @@ int WINAPI WinMain(HINSTANCE instance, HINSTANCE prev_instance, LPSTR cmd_line, 
   (void)cmd_line;
   (void)show_cmd;
 
-  return muslimtify_run_cycle(NULL) == MUSLIMTIFY_OK ? 0 : 1;
+  // A run still playing an adhan when the next one starts would send every
+  // notification again, so one run at a time per session.
+  HANDLE once = CreateMutexW(NULL, FALSE, L"Local\\muslimtify-service");
+  if (once != NULL && GetLastError() == ERROR_ALREADY_EXISTS) {
+    CloseHandle(once);
+    return 0;
+  }
+  int rc = muslimtify_run_cycle(NULL) == MUSLIMTIFY_OK ? 0 : 1;
+  if (once != NULL)
+    CloseHandle(once);
+  return rc;
 }

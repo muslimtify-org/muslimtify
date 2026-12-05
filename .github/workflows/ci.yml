@@ -24,7 +24,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang-format clang-tidy cmake pkg-config libnotify-dev libcurl4-openssl-dev
+          sudo apt-get install -y clang-format clang-tidy cmake pkg-config libnotify-dev libcurl4-openssl-dev \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libglu1-mesa-dev
 
       - name: Check formatting
         run: |
@@ -80,7 +81,8 @@ jobs:
       - name: Install dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y cmake pkg-config libnotify-dev libcurl4-openssl-dev
+          sudo apt-get install -y cmake pkg-config libnotify-dev libcurl4-openssl-dev \
+            libx11-dev libxrandr-dev libxinerama-dev libxcursor-dev libxi-dev libgl-dev libglu1-mesa-dev
 
       - name: Configure
         env:

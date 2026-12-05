@@ -33,13 +33,14 @@ dist/
 /publish
 Testing/
 external
+# raylib's bundled single-file libraries are part of the vendored source.
+!/vendor/raylib/src/external/
 docs/superpowers/
 .claude/
 .omc/
 **/.omc/
 .omx/
 **/.omx/
-/gui
 docs/plans/
 .no-vibe/
 .vibe-worktrees/
@@ -52,3 +53,4 @@ docs/security/
 CLAUDE.md
 /package-lock.json
 /package.json
+/.cache/neocmakelsp

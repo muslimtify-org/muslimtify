@@ -1,0 +1,2 @@
+// GLFW gives the window the icon named GLFW_ICON, and Explorer shows the first icon.
+GLFW_ICON ICON "@PROJECT_SOURCE_DIR@/assets/muslimtify.ico"

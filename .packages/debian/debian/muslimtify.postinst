@@ -1,0 +1,25 @@
+#!/bin/sh
+set -e
+
+# Enable the user service for whoever ran apt through sudo. Without a user
+# session bus, or as plain root, print how to do it instead.
+if [ "$1" = "configure" ]; then
+    uid=""
+    if [ -n "$SUDO_USER" ] && [ "$SUDO_USER" != "root" ]; then
+        uid=$(id -u "$SUDO_USER" 2>/dev/null || true)
+    fi
+    if [ -n "$uid" ] && [ -S "/run/user/$uid/bus" ]; then
+        echo "==> Enabling the muslimtify daemon for $SUDO_USER..."
+        runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+            systemctl --user daemon-reload || true
+        runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+            DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+            systemctl --user enable --now muslimtify.service || true
+    else
+        echo "==> Run the following as your user to enable the prayer time daemon:"
+        echo "      systemctl --user enable --now muslimtify.service"
+    fi
+fi
+
+#DEBHELPER#

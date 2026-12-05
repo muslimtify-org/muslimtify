@@ -13,9 +13,6 @@ add_library(muslimtify_cli OBJECT
     cmd_method.c
     cmd_notification.c
     cmd_timeformat.c
-    # daemon_loop.c is POSIX-only (sigaction/nanosleep); the Windows scheduled
-    # task runs muslimtify-service.exe and never calls run_daemon_loop.
-    $<$<NOT:$<BOOL:${WIN32}>>:daemon_loop.c>
 )
 muslimtify_set_target_defaults(muslimtify_cli)
 # The CLI's own headers, for the binary and for test_cli, which link this target.
@@ -41,4 +38,4 @@ else()
         muslimtify_cli muslimtify_core ${LIBNOTIFY_LIBRARIES} ${LIBCURL_LIBRARIES} m)
 endif()
 
-install(TARGETS muslimtify DESTINATION ${CMAKE_INSTALL_BINDIR})
+install(TARGETS muslimtify DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT cli)

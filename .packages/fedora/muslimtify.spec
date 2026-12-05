@@ -1,5 +1,5 @@
 Name:           muslimtify
-Version:        0.4.5
+Version:        0.5.0
 Release:        1%{?dist}
 Summary:        An Islamic prayer time notification daemon for Linux
 License:        GPL-3.0-only
@@ -8,14 +8,33 @@ Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  cmake >= 3.22
 BuildRequires:  gcc
+# raylib's CMake project enables C++, though it compiles only C.
+BuildRequires:  gcc-c++
 BuildRequires:  pkgconfig(libnotify)
 BuildRequires:  pkgconfig(libcurl)
+BuildRequires:  pkgconfig(x11)
+BuildRequires:  pkgconfig(xrandr)
+BuildRequires:  pkgconfig(xinerama)
+BuildRequires:  pkgconfig(xcursor)
+BuildRequires:  pkgconfig(xi)
+BuildRequires:  pkgconfig(gl)
+BuildRequires:  pkgconfig(glu)
+BuildRequires:  desktop-file-utils
 
 Requires:       libnotify
 Requires:       libcurl
+# raylib's GLFW loads the X11 libraries at run time, so rpm does not find them in the binary.
+Requires:       libX11
+Requires:       libXrandr
+Requires:       libXinerama
+Requires:       libXcursor
+Requires:       libXi
+# ccompose and raylib are compiled in from vendor/.
+Provides:       bundled(ccompose) = 0.1.11
+Provides:       bundled(raylib) = 5.5
 
 %description
-A daily prayer notification daemon for Muslims on Windows and Linux, supporting 21 global standard calculation methods, all madzhab, all country.
+A daily prayer notification daemon for Muslims on Windows and Linux, supporting 21 global standard calculation methods, all madzhab, all country. It comes with the muslimtify command and the muslimtify-gui desktop app, which shows today's prayers on a sky dial, the week ahead and every setting in one window.
 
 %prep
 %autosetup -n %{name}-%{version}
@@ -27,27 +46,51 @@ A daily prayer notification daemon for Muslims on Windows and Linux, supporting 
 %install
 %cmake_install
 
+%check
+desktop-file-validate %{buildroot}%{_datadir}/applications/muslimtify.desktop
+
 %post
+# Enable the user service for whoever ran dnf through sudo. Without a user
+# session bus, or as plain root, print how to do it instead.
+uid=""
 if [ -n "$SUDO_USER" ] && [ "$SUDO_USER" != "root" ]; then
-    uid=$(id -u "$SUDO_USER")
-    echo "==> Setting up muslimtify daemon for $SUDO_USER..."
-    XDG_RUNTIME_DIR="/run/user/$uid" \
-        runuser -u "$SUDO_USER" -- muslimtify daemon install || true
+    uid=$(id -u "$SUDO_USER" 2>/dev/null || true)
+fi
+if [ -n "$uid" ] && [ -S "/run/user/$uid/bus" ]; then
+    echo "==> Enabling the muslimtify daemon for $SUDO_USER..."
+    runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        systemctl --user daemon-reload || true
+    runuser -u "$SUDO_USER" -- env XDG_RUNTIME_DIR="/run/user/$uid" \
+        DBUS_SESSION_BUS_ADDRESS="unix:path=/run/user/$uid/bus" \
+        systemctl --user enable --now muslimtify.service || true
 else
     echo ""
-    echo "  Run 'muslimtify daemon install' to enable the prayer time daemon."
+    echo "  Run 'systemctl --user enable --now muslimtify.service' to enable the prayer time daemon."
     echo ""
 fi
 
 %files
-%license LICENSE
+%license LICENSE assets/fonts/manrope/OFL.txt
 %{_bindir}/muslimtify
-%{_datadir}/muslimtify/adhan.mp3
+%{_bindir}/muslimtifyd
+%{_bindir}/muslimtify-gui
+%{_datadir}/muslimtify/
+%{_datadir}/applications/muslimtify.desktop
 %{_datadir}/icons/hicolor/128x128/apps/muslimtify.png
 %{_datadir}/pixmaps/muslimtify.png
 %{_prefix}/lib/systemd/user/muslimtify.service
 
 %changelog
+* Thu Dec 03 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.5.0-1
+- Add muslimtify-gui, a desktop app shipped in the muslimtify package beside the CLI: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
+- Move the daemon into its own program, muslimtifyd, which the CLI and the app both set up as the same muslimtify.service user service
+- A second daemon now exits at once instead of sending every notification again, and 'muslimtify daemon run', which unit files from older installs start, hands over to muslimtifyd
+- The app appears as Muslimtify in the application menu, and its light or dark theme and text size are kept in gui.json beside config.json
+- The app, the CLI and the daemon share config.json and can run at the same time without losing each other's changes
+- The ccompose UI toolkit and raylib 5.5 are vendored, so the app builds without network access
+- The prayer time library is updated to prayertimes.h v0.2.5: a day computes about three times faster, and inside the polar circle every calculation method now gives times by following latitude 45, where most methods gave none
+
 * Tue Nov 10 2026 Rizki Rakasiwi <rizkirr.xyz@gmail.com> - 0.4.5-1
 - Add 'notification --after <prayer|--all> <minutes...>' for reminders that fire a number of minutes after the Adhan, stored per prayer as after_reminders in the config and off by default
 - An after-Adhan reminder missed while the computer slept still fires up to 15 minutes late, and its notification reads '<prayer> started N minutes ago'

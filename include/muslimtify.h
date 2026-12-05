@@ -423,9 +423,9 @@ MuslimtifyError muslimtify_adhan_stop(void);
 
 /**
  * Register the service for the current user and start it. The caller does not
- * say which program it runs. On Linux it is the muslimtify command line program
- * with `daemon run`: the first one found beside the running executable, in the
- * directory this build installs to, in /usr/local/bin or in /usr/bin. On
+ * say which program it runs. On Linux it is muslimtifyd: the first one found
+ * beside the running executable, in the directory this build installs to, in
+ * /usr/local/bin or in /usr/bin. On
  * Windows it is muslimtify-service.exe: the first one found beside the running
  * executable or in the directory this build installs to. If there is none,
  * nothing is installed and MUSLIMTIFY_ERR_DAEMON_BINARY is returned. *out, when

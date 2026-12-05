@@ -229,8 +229,13 @@ static void test_string_trailing_backslash_no_oob(void) {
   const char *raw = "{\"loc\":\"abc\\";
   size_t len = strlen(raw);
   char *buf = malloc(len + 1);
+  if (buf != NULL) {
+    memcpy(buf, raw, len + 1);
+  }
   check_not_null(buf, "malloc for trailing-backslash buffer");
-  memcpy(buf, raw, len + 1);
+  if (buf == NULL) {
+    return;
+  }
 
   JsonContext *ctx = json_begin();
   char *val = get_value(ctx, "loc", buf);

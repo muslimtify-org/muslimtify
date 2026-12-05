@@ -6,6 +6,7 @@
 #include "platform.h"
 #include <libnotify/notify.h>
 #include <signal.h>
+#include <stdatomic.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -120,8 +121,13 @@ void notify_adhan_interrupt(void) {
   g_adhan_interrupt = 1;
 }
 
+// An adhan playing on another thread of this process (the GUI's test adhan), and a request from
+// notify_adhan_stop to cut it, read by the poll below.
+static atomic_bool g_adhan_active;
+static atomic_bool g_adhan_stop;
+
 static gboolean adhan_poll_cb(gpointer user_data) {
-  if (g_adhan_interrupt) {
+  if (g_adhan_interrupt || atomic_load(&g_adhan_stop)) {
     audio_stop();
     g_main_loop_quit((GMainLoop *)user_data);
   } else if (!audio_is_playing()) {
@@ -168,9 +174,12 @@ void notify_adhan(const char *prayer_name, const char *time_str, const char *pat
   }
 
   show_notification(n);
+  atomic_store(&g_adhan_stop, false);
+  atomic_store(&g_adhan_active, true);
   guint tick = g_timeout_add(200, adhan_poll_cb, loop);
 
   g_main_loop_run(loop);
+  atomic_store(&g_adhan_active, false);
 
   g_source_remove(tick);
   notify_notification_close(n, NULL);
@@ -234,8 +243,12 @@ void notify_cleanup(void) {
 int notify_adhan_stop(void) {
   // On Linux the adhan plays inside the daemon's own process (notify_adhan's
   // GMainLoop), so a separate CLI process cannot reach it; the notification's
-  // Stop button handles that in-process. If audio happens to be playing in
-  // this process, stop it; otherwise report there is nothing to stop.
+  // Stop button handles that in-process. An adhan playing on another thread of
+  // this process is asked to stop, and its poll cuts it within 200 ms.
+  if (atomic_load(&g_adhan_active)) {
+    atomic_store(&g_adhan_stop, true);
+    return 0;
+  }
   if (audio_is_playing()) {
     audio_stop();
     return 0;

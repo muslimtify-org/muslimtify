@@ -34,9 +34,12 @@ echo '==> Installing build dependencies...'
 dnf install -y \
     cmake \
     gcc \
+    gcc-c++ \
     pkgconfig \
     libnotify-devel \
     libcurl-devel \
+    libX11-devel libXrandr-devel libXinerama-devel libXcursor-devel libXi-devel \
+    mesa-libGL-devel mesa-libGLU-devel \
     rpm-build \
     rpmdevtools
 

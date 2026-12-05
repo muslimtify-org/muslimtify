@@ -15,13 +15,39 @@
 #include <time.h>
 #include <unistd.h>
 
+// GLib drops a zone from its own cache once the last reference goes, so every lookup read and
+// parsed the zone file again: twice per day of a range, one month of the GUI's table took
+// milliseconds. The last zone stays loaded here. The lock keeps the GUI's worker thread safe.
+G_LOCK_DEFINE_STATIC(zone_cache);
+static GTimeZone *cached_zone;
+static char cached_name[128];
+
+// A reference to tz_name's zone, for the caller to unref, or NULL.
+static GTimeZone *zone_for(const char *tz_name) {
+  GTimeZone *tz = NULL;
+  G_LOCK(zone_cache);
+  if (cached_zone && strcmp(cached_name, tz_name) == 0) {
+    tz = g_time_zone_ref(cached_zone);
+  } else {
+    tz = g_time_zone_new_identifier(tz_name);
+    if (tz && strlen(tz_name) < sizeof(cached_name)) {
+      if (cached_zone)
+        g_time_zone_unref(cached_zone);
+      cached_zone = g_time_zone_ref(tz);
+      memcpy(cached_name, tz_name, strlen(tz_name) + 1);
+    }
+  }
+  G_UNLOCK(zone_cache);
+  return tz;
+}
+
 double parse_timezone_offset(const char *tz_name, time_t when) {
   // A corrupted config value on the load path bypasses location_detect's
   // check, so the name is validated here as well.
   if (!timezone_name_is_valid(tz_name))
     return 0.0;
 
-  GTimeZone *tz = g_time_zone_new_identifier(tz_name);
+  GTimeZone *tz = zone_for(tz_name);
   if (!tz)
     return 0.0;
 

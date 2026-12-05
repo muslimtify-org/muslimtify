@@ -1,0 +1,43 @@
+#include "tokens/palette.h"
+
+const Palette PALETTE_DARK = {
+    .primary = {214, 182, 95, 255},
+    .on_primary = {58, 52, 36, 255},
+    .secondary = {58, 52, 36, 255},
+    .on_secondary = {214, 182, 95, 255},
+    .surface = {11, 18, 32, 255},
+    .on_surface = {241, 244, 242, 255},
+    .surface_alt = {17, 28, 44, 255},
+    .on_surface_alt = {241, 244, 242, 255},
+    .container = {21, 33, 49, 255},
+    .on_container = {241, 244, 242, 255},
+    .container_alt = {27, 41, 58, 255},
+    .on_container_alt = {241, 244, 242, 255},
+    .accent = {27, 41, 58, 255},
+    .on_accent = {241, 244, 242, 255},
+    .disabled = {170, 183, 177, 255},
+    .border = {48, 65, 84, 255},
+    .error = {224, 139, 125, 255},
+    .on_error = {5, 10, 23, 255},
+};
+
+const Palette PALETTE_LIGHT = {
+    .primary = {117, 91, 11, 255},
+    .on_primary = {255, 255, 255, 255},
+    .secondary = {243, 225, 187, 255},
+    .on_secondary = {81, 70, 42, 255},
+    .surface = {255, 248, 241, 255},
+    .on_surface = {31, 27, 19, 255},
+    .surface_alt = {234, 225, 212, 255},
+    .on_surface_alt = {31, 27, 19, 255},
+    .container = {255, 255, 255, 255},
+    .on_container = {31, 27, 19, 255},
+    .container_alt = {252, 242, 229, 255},
+    .on_container_alt = {31, 27, 19, 255},
+    .accent = {202, 235, 199, 255},
+    .on_accent = {49, 77, 51, 255},
+    .disabled = {126, 118, 103, 255},
+    .border = {207, 197, 180, 255},
+    .error = {186, 26, 26, 255},
+    .on_error = {255, 255, 255, 255},
+};

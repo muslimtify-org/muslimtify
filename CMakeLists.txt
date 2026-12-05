@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22...3.31)
-project(muslimtify VERSION 0.4.5 LANGUAGES C)
+project(muslimtify VERSION 0.5.0 LANGUAGES C)
 
 # -- Default build type --------------------------------------------------------
 
@@ -61,6 +61,7 @@ endif()
 
 # -- Dependencies --------------------------------------------------------------
 
+
 if(WIN32)
     set(CURL_DISABLE_INSTALL ON CACHE BOOL "" FORCE)
     set(CURL_ENABLE_EXPORT_TARGET OFF CACHE BOOL "" FORCE)
@@ -89,6 +90,10 @@ else()
     pkg_check_modules(LIBCURL REQUIRED libcurl)
 endif()
 
+# -- GUI option ---------------------------------------------------------------
+
+option(BUILD_GUI "Build the graphical frontend" ON)
+
 # -- Generated version header -------------------------------------------------
 
 configure_file(src/version.h.in ${CMAKE_BINARY_DIR}/generated/version.h @ONLY)
@@ -106,7 +111,10 @@ function(muslimtify_set_target_defaults target)
         ${CMAKE_BINARY_DIR}/generated
     )
     if(MSVC)
-        target_compile_options(${target} PRIVATE /W4)
+        # /utf-8 reads the sources and stores string literals as UTF-8, as GCC
+        # and Clang do. Without it "»" is stored in the ANSI code page and
+        # raylib draws it as "?".
+        target_compile_options(${target} PRIVATE /W4 /utf-8)
         # The C runtime marks the standard string and file functions as unsafe
         # and recommends its own _s variants, which no other platform has.
         target_compile_definitions(${target} PRIVATE _CRT_SECURE_NO_WARNINGS)
@@ -206,7 +214,13 @@ endif()
 
 # -- Presentation layers ------------------------------------------------------
 
+if(NOT WIN32)
+    add_subdirectory(src/daemon)
+endif()
 add_subdirectory(src/cli)
+if(BUILD_GUI)
+    add_subdirectory(src/gui)
+endif()
 
 # -- Testing ------------------------------------------------------------------
 
@@ -242,10 +256,10 @@ if(BUILD_TESTING)
 
         add_executable(test_daemon_loop
             tests/test_daemon_loop.c
-            src/cli/daemon_loop.c
+            src/daemon/daemon_loop.c
         )
         muslimtify_set_target_defaults(test_daemon_loop)
-        target_include_directories(test_daemon_loop PRIVATE ${PROJECT_SOURCE_DIR}/src/cli)
+        target_include_directories(test_daemon_loop PRIVATE ${PROJECT_SOURCE_DIR}/src/daemon)
         target_compile_definitions(test_daemon_loop PRIVATE MUSLIMTIFY_DAEMON_LOOP_TEST)
         add_test(NAME daemon_loop COMMAND test_daemon_loop)
 
@@ -253,7 +267,9 @@ if(BUILD_TESTING)
         # the platform interface headers and its own headers. Each layer directory
         # is listed here, so adding one means adding it to this line.
         add_test(NAME layers
-            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_layers.sh ${PROJECT_SOURCE_DIR} src/cli)
+            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_layers.sh ${PROJECT_SOURCE_DIR} src/cli src/daemon src/gui)
+        add_test(NAME gui_atomic
+            COMMAND sh ${PROJECT_SOURCE_DIR}/tests/check_gui_atomic.sh ${PROJECT_SOURCE_DIR})
     endif()
 
     add_executable(test_prayer_checker tests/test_prayer_checker.c)
@@ -296,6 +312,34 @@ if(BUILD_TESTING)
     muslimtify_link_test(test_config)
     add_test(NAME config COMMAND test_config)
     muslimtify_isolate_test(config)
+
+    add_executable(test_gui_config tests/test_gui_config.c
+        src/gui/core/gui_config.c)
+    muslimtify_set_target_defaults(test_gui_config)
+    target_include_directories(test_gui_config PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/gui)
+    muslimtify_link_test(test_gui_config)
+    add_test(NAME gui_config COMMAND test_gui_config)
+    muslimtify_isolate_test(gui_config)
+
+    add_executable(test_gui_astro tests/test_gui_astro.c
+        src/gui/astro/astro.c)
+    muslimtify_set_target_defaults(test_gui_astro)
+    target_include_directories(test_gui_astro PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/gui)
+    muslimtify_link_test(test_gui_astro)
+    add_test(NAME gui_astro COMMAND test_gui_astro)
+    muslimtify_isolate_test(gui_astro)
+
+    add_executable(test_gui_actions tests/test_gui_actions.c
+        src/gui/app/actions.c src/gui/app/parse.c
+        src/gui/core/gui_config.c)
+    muslimtify_set_target_defaults(test_gui_actions)
+    target_include_directories(test_gui_actions PRIVATE
+        ${PROJECT_SOURCE_DIR}/src/gui)
+    muslimtify_link_test(test_gui_actions)
+    add_test(NAME gui_actions COMMAND test_gui_actions)
+    muslimtify_isolate_test(gui_actions)
 
     add_executable(test_muslimtify_cycle tests/test_muslimtify_cycle.c)
     muslimtify_set_target_defaults(test_muslimtify_cycle)
@@ -394,19 +438,22 @@ endif()
 
 # -- Install ------------------------------------------------------------------
 
+# The `daemon` component: what notifications need, whichever frontend set the
+# service up. The adhan, the icon a notification shows, and on Linux the unit
+# that runs muslimtifyd.
 install(FILES assets/adhan.mp3
-    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/)
+    DESTINATION ${CMAKE_INSTALL_DATADIR}/muslimtify/ COMPONENT daemon)
 
 if(WIN32)
     install(FILES assets/muslimtify.ico
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/ COMPONENT daemon)
 else()
     install(FILES assets/muslimtify.png
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps/)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps/ COMPONENT daemon)
     install(FILES assets/muslimtify.png
-        DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps/)
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps/ COMPONENT daemon)
     install(FILES ${CMAKE_BINARY_DIR}/systemd/muslimtify.service
-        DESTINATION lib/systemd/user/)
+        DESTINATION lib/systemd/user/ COMPONENT daemon)
 endif()
 
 
@@ -415,7 +462,16 @@ if(WIN32)
     muslimtify_set_target_defaults(muslimtify-service)
     target_link_libraries(muslimtify-service
         muslimtify_core ole32 runtimeobject CURL::libcurl)
-    install(TARGETS muslimtify-service DESTINATION ${CMAKE_INSTALL_BINDIR})
+    install(TARGETS muslimtify-service DESTINATION ${CMAKE_INSTALL_BINDIR} COMPONENT daemon)
+
+    # The programs whose DLLs are copied beside them. muslimtify-gui is one when
+    # it is built.
+    set(muslimtify_runtime_exes
+        "$<TARGET_FILE:muslimtify>" "$<TARGET_FILE:muslimtify-service>")
+    if(TARGET muslimtify-gui)
+        list(APPEND muslimtify_runtime_exes "$<TARGET_FILE:muslimtify-gui>")
+    endif()
+    install(CODE "set(muslimtify_runtime_exes \"${muslimtify_runtime_exes}\")")
 
     install(CODE [[
         # CMP0207: normalize mixed-slash paths (e.g. C:\Windows\system32/foo.dll)
@@ -429,8 +485,7 @@ if(WIN32)
             RESOLVED_DEPENDENCIES_VAR muslimtify_resolved_deps
             UNRESOLVED_DEPENDENCIES_VAR muslimtify_unresolved_deps
             EXECUTABLES
-                "$<TARGET_FILE:muslimtify>"
-                "$<TARGET_FILE:muslimtify-service>"
+                ${muslimtify_runtime_exes}
             PRE_EXCLUDE_REGEXES
                 "api-ms-win-.*"
                 "AzureAttestManager\\.dll"
