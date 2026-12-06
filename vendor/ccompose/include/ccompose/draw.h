@@ -49,6 +49,41 @@ typedef struct {
  */
 CC_DrawSlot *CC_AcquireDrawSlot(CC_DrawFn fn, void *user);
 
+/* Draw helpers, for use inside Draw callbacks so simple custom drawing needs
+ * no raylib calls and no hand-written colour conversion. In headless builds
+ * (CCOMPOSE_NO_BACKEND) they do nothing.
+ *
+ *   CC_FillRect         fills bb with color.
+ *   CC_FillRoundedRect  fills bb with each corner's own radius, each clamped
+ *                       to half the shorter side.
+ *   CC_FillArc          fills a ring segment. Angles are in degrees, 0 points
+ *                       right, positive turns clockwise on screen. An
+ *                       inner_radius of 0 gives a pie slice.
+ *   CC_StrokeLine       draws a line of the given thickness. */
+void CC_FillRect(CC_BoundingBox bb, CC_Color color);
+void CC_FillRoundedRect(CC_BoundingBox bb, CC_CornerRadius radius,
+                        CC_Color color);
+void CC_FillArc(CC_Vector2 center, float inner_radius, float outer_radius,
+                float start_deg, float end_deg, CC_Color color);
+void CC_StrokeLine(CC_Vector2 from, CC_Vector2 to, float thickness,
+                   CC_Color color);
+
+#ifndef CCOMPOSE_NO_BACKEND
+/* Convert a CC_Color (float channels 0 to 255) to raylib's Color. Each
+ * channel is clamped to 0..255 and rounded to the nearest integer. Only
+ * available with the raylib backend. */
+static inline Color CC_ToRaylibColor(CC_Color c) {
+  float in[4] = {c.r, c.g, c.b, c.a};
+  unsigned char out[4];
+  for (int i = 0; i < 4; i++) {
+    float v = in[i] > 0.0f ? in[i] : 0.0f;
+    v = v < 255.0f ? v : 255.0f;
+    out[i] = (unsigned char)(v + 0.5f);
+  }
+  return (Color){out[0], out[1], out[2], out[3]};
+}
+#endif
+
 /* Draw / DrawRow / DrawColumn — layout elements whose computed bounding
  * box is handed to a user callback, so you can issue arbitrary raylib
  * draw calls positioned and sized by Clay.

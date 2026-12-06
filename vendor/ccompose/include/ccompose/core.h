@@ -27,6 +27,9 @@ extern "C" {
  *     }
  *     CC_Shutdown();               // also runs via atexit()
  *
+ * ccompose idles: after a frame it waits for input before drawing the
+ * next one, unless something asked for frames (see CC_RequestFrames).
+ *
  * You don't have to call CC_Shutdown() — it's registered with atexit()
  * inside CC_Init() — but doing so makes teardown order explicit if you
  * care.
@@ -125,6 +128,17 @@ void CC_Begin(void);
  * commands without drawing anything. */
 CC_RenderCommandArray CC_End(void);
 
+/* Save the frame CC_End() just drew to an image file at `path`, for
+ * visual tests and bug reports. Call it after CC_End() and before the
+ * next CC_Begin(). raylib picks the format from the extension, so use
+ * ".png". The image is the window's size in render pixels, which is
+ * larger than the layout size on a high DPI display.
+ *
+ * Returns true when the file was written. Returns false and writes
+ * nothing when path is NULL, before CC_Init(), and always in headless
+ * mode (CCOMPOSE_NO_BACKEND), where there is no window to read. */
+bool CC_Screenshot(const char *path);
+
 /* Run the main loop by repeatedly calling the user-supplied frame
  * function until the window closes. Portable across native and web:
  *
@@ -164,6 +178,27 @@ CC_RenderCommandArray CC_End(void);
  * whatever you set here. Useful in tests to give Clay a deterministic
  * frame size without opening a real window. */
 void CC_SetViewport(float width, float height);
+
+/* Seconds since CC_Init(), for timers and animation without raylib.
+ * Returns 0 before CC_Init() and after CC_Shutdown(), and never
+ * decreases in between. The raylib backend reads GetTime(). Headless
+ * builds read the system clock. */
+double CC_Time(void);
+
+/* Seconds between the starts of the last two frames. Returns 0 before
+ * the second frame, before CC_Init() and after CC_Shutdown(). The raylib
+ * backend reads GetFrameTime(). */
+float CC_FrameTime(void);
+
+/* Keep drawing frames for at least `seconds` from now, for animations.
+ * ccompose is idle by default: after a frame it waits for input before
+ * drawing the next one. 0 or less asks for the next frame only, so an
+ * animation calls CC_RequestFrames(0) every frame it runs. A shorter
+ * request never cuts a longer one short. ccompose's own animating parts,
+ * such as a focused text field, an indeterminate progress, a transition,
+ * scroll momentum and a running CC_Spawn task, request frames
+ * themselves. */
+void CC_RequestFrames(double seconds);
 
 #ifdef __cplusplus
 }

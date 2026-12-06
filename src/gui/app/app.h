@@ -53,7 +53,7 @@ typedef struct {
   BusyJob busy;              // running on a ccompose task
   char toast[256];
   bool toast_error;
-  double toast_until; // GetTime() deadline
+  double toast_until; // CC_Time() deadline
 } AppState;
 
 MuslimtifyError app_open(AppState *s);

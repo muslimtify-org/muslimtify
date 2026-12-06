@@ -21,15 +21,16 @@ static const float TEXT_SCALE_STEP = 0.1f;
 
 // Ctrl+= and Ctrl+- step the text size, Ctrl+0 resets it. Returns true when it changed.
 static bool handle_text_zoom(GuiConfig *cfg) {
-  if (!IsKeyDown(KEY_LEFT_CONTROL) && !IsKeyDown(KEY_RIGHT_CONTROL)) {
+  // Ctrl with any other modifier: on most layouts "+" itself needs Shift.
+  if ((CC_ModsDown() & CC_MOD_CTRL) == 0) {
     return false;
   }
   float scale = cfg->text_scale;
-  if (IsKeyPressed(KEY_EQUAL) || IsKeyPressed(KEY_KP_ADD)) {
+  if (CC_KeyPressed(CC_KEY_EQUAL) || CC_KeyPressed(CC_KEY_KP_ADD)) {
     scale += TEXT_SCALE_STEP;
-  } else if (IsKeyPressed(KEY_MINUS) || IsKeyPressed(KEY_KP_SUBTRACT)) {
+  } else if (CC_KeyPressed(CC_KEY_MINUS) || CC_KeyPressed(CC_KEY_KP_SUBTRACT)) {
     scale -= TEXT_SCALE_STEP;
-  } else if (IsKeyPressed(KEY_ZERO) || IsKeyPressed(KEY_KP_0)) {
+  } else if (CC_KeyPressed(CC_KEY_ZERO) || CC_KeyPressed(CC_KEY_KP_0)) {
     scale = 1.0f;
   } else {
     return false;
@@ -45,28 +46,17 @@ static bool handle_text_zoom(GuiConfig *cfg) {
   return true;
 }
 
-// Drawing continues this long after the last mouse input, so drag-scroll momentum can settle.
-static const double IDLE_AFTER = 4.0;
-
-// Today animates and draws every frame. The other screens draw only when an event arrives, once
-// nothing on them can change by itself: no busy job, toast, blinking caret or recent mouse input.
-static bool needs_frames(const AppState *s, double last_input) {
-  bool typing = ui_text_field_take_focus();
-  if (s->busy != BUSY_NONE) {
-    return true;
-  }
+// ccompose idles between frames and keeps drawing for its own animations: a running job, a
+// focused text field and scroll momentum. Today's sky animates, and a toast must disappear on time.
+static void request_frames(const AppState *s) {
   if (IsWindowMinimized()) {
-    return false;
+    return;
   }
-  return s->screen == SCREEN_TODAY || typing || GetTime() < s->toast_until ||
-         GetTime() - last_input < IDLE_AFTER;
-}
-
-static bool mouse_active(void) {
-  Vector2 d = GetMouseDelta();
-  Vector2 w = GetMouseWheelMoveV();
-  return d.x != 0 || d.y != 0 || w.x != 0 || w.y != 0 || IsMouseButtonDown(MOUSE_BUTTON_LEFT) ||
-         IsMouseButtonDown(MOUSE_BUTTON_RIGHT);
+  if (s->screen == SCREEN_TODAY) {
+    CC_RequestFrames(0);
+  } else if (CC_Time() < s->toast_until) {
+    CC_RequestFrames(s->toast_until - CC_Time());
+  }
 }
 
 static Screen parse_screen(const char *name) {
@@ -132,12 +122,8 @@ int main(int argc, char **argv) {
   time_t minute = time(NULL) / 60;
   int frames = 0;
   int rc = 0;
-  double last_input = 0;
   int target_fps = TARGET_FPS;
   while (CC_Running()) {
-    if (mouse_active()) {
-      last_input = GetTime();
-    }
     // Behind other windows the sky still turns, at a third of the frame rate.
     int fps = IsWindowFocused() || shot != NULL ? TARGET_FPS : BACKGROUND_FPS;
     if (fps != target_fps) {
@@ -195,14 +181,14 @@ int main(int argc, char **argv) {
         ui_toast(&page, "Playing the adhan", false);
       } else if (s.busy != BUSY_NONE) {
         ui_toast(&page, "Working...", false);
-      } else if (s.toast[0] != '\0' && GetTime() < s.toast_until) {
+      } else if (s.toast[0] != '\0' && CC_Time() < s.toast_until) {
         ui_toast(&page, s.toast, s.toast_error);
       }
     }
-    if (shot != NULL || needs_frames(&s, last_input)) {
-      DisableEventWaiting();
+    if (shot != NULL) {
+      CC_RequestFrames(0);
     } else {
-      EnableEventWaiting();
+      request_frames(&s);
     }
     CC_End();
 
@@ -212,10 +198,7 @@ int main(int argc, char **argv) {
     }
 
     if (shot != NULL && ++frames >= SCREENSHOT_FRAMES) {
-      Image img = LoadImageFromScreen();
-      bool ok = ExportImage(img, shot);
-      UnloadImage(img);
-      rc = ok && dial_ok ? 0 : 1;
+      rc = CC_Screenshot(shot) && dial_ok ? 0 : 1;
       break;
     }
   }

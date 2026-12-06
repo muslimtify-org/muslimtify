@@ -214,7 +214,7 @@ void app_toast(AppState *s, MuslimtifyError err, const char *ok_message) {
   }
   snprintf(s->toast, sizeof s->toast, "%s", msg);
   s->toast_error = err != MUSLIMTIFY_OK;
-  s->toast_until = GetTime() + TOAST_SECONDS;
+  s->toast_until = CC_Time() + TOAST_SECONDS;
 }
 
 void app_stop_adhan(AppState *s) {

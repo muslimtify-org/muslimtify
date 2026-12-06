@@ -130,6 +130,28 @@ CC_String CC_StrIntern(const char *s);
  * Used by container/text macros — not part of the public API. */
 #define CC__Str(s) CC_StrIntern(s)
 
+/* Format an id like printf and intern it. The result stays valid until
+ * CC_Shutdown(), so pass it to any id-taking widget without managing a
+ * buffer:
+ *
+ *     for (int i = 0; i < 7; ++i) {
+ *         if (CC_Clicked(CC_IdF("week.day%d", i))) pick(i);
+ *         Button(CC_IdF("week.day%d", i), ...) { ... }
+ *     }
+ *
+ * Every distinct id is kept until CC_Shutdown(), so format ids from a
+ * bounded set (indices, keys), not from values that change every frame. */
+#if defined(__GNUC__) || defined(__clang__)
+__attribute__((format(printf, 1, 2)))
+#endif
+const char *CC_IdF(const char *fmt, ...);
+
+/* Indexed id: the interned string "label[index]", for list rows and grid
+ * cells, e.g. Button(CC_IdI("row", i), ...) with CC_Clicked(CC_IdI("row",
+ * i)). It is a string id, so it does not match CC_IDI("row", i), which
+ * hashes the pair differently. */
+#define CC_IdI(label, index) CC_IdF("%s[%d]", (label), (int)(index))
+
 /* Render command types returned by CC_End(). */
 #define CC_RenderCommand Clay_RenderCommand
 #define CC_RenderCommandArray Clay_RenderCommandArray

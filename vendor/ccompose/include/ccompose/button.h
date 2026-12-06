@@ -55,8 +55,9 @@ extern "C" {
  * Clay's pointer check runs against the previous frame's layout.
  *
  * The id passed to Button / CC_Hovered / CC_Clicked is hashed at
- * runtime via CC_SID. For indexed ids (e.g. list rows), use Row/Box +
- * CC_PointerOver(CLAY_IDI("row", i)) directly.
+ * runtime via CC_SID. For indexed ids (e.g. list rows), pass
+ * CC_IdI("row", i), or CC_IdF("row.%d", i) for any printf format.
+ * ccompose interns the result, so there is no buffer to manage.
  *
  * In headless mode (CCOMPOSE_NO_BACKEND) there is no input source, so
  * CC__MousePressedThisFrame() returns false and CC_Clicked() is

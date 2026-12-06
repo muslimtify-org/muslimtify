@@ -27,7 +27,7 @@
 #endif
 
 /* Called from core.c. Declared in internal.h too. */
-void cc__task_poll(void);
+bool cc__task_poll(void);
 void cc__task_shutdown(void);
 
 /* vibekit: fixed pool of 4 workers, size it from the core count if apps
@@ -284,7 +284,7 @@ bool CC_TaskRunning(CC_Task task) {
 
 /* ---------- called by core.c ---------- */
 
-void cc__task_poll(void) {
+bool cc__task_poll(void) {
   typedef struct {
     CC_Task task;
     CC_TaskFn done;
@@ -307,11 +307,16 @@ void cc__task_poll(void) {
       ready[n++] = (Ready){cc__handle(i), s->done, s->arg};
     cc__free(s);
   }
+  bool busy = false;
+  for (int i = 0; i < CC_TASK_MAX; i++)
+    if (cc__slots[i].state != CC__SLOT_FREE)
+      busy = true;
   cc__unlock();
 
   /* Unlocked, so a done callback may spawn or cancel tasks. */
   for (int i = 0; i < n; i++)
     ready[i].done(ready[i].task, ready[i].arg);
+  return busy || n > 0;
 }
 
 void cc__task_shutdown(void) {

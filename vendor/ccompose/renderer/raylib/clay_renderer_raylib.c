@@ -383,6 +383,9 @@ typedef struct {
 #define CC_SHADOW_LAYERS 8
 static void cc__paint_shadow(Clay_BoundingBox bb, float radius,
                              const CC_ShadowSlot *slot) {
+  radius = cc__clamp_corners((Clay_CornerRadius){radius, radius, radius, radius},
+                             bb.width, bb.height)
+               .topLeft;
   CC_ShadowOpts s = slot->opts;
   Rectangle base = {bb.x + s.offset.x - s.spread, bb.y + s.offset.y - s.spread,
                     bb.width + 2 * s.spread, bb.height + 2 * s.spread};
@@ -587,6 +590,29 @@ static bool cc__draw_rounded_border(Clay_BoundingBox bb,
   return true;
 }
 
+// Fills a box with each corner's own radius. Equal corners keep raylib's
+// rounded rectangle, different ones draw one convex triangle fan, so a
+// translucent fill has no darker seams.
+#define CC__FILL_SEGMENTS 8
+static void cc__fill_rect(Clay_BoundingBox bb, Clay_CornerRadius r, Color c) {
+  r = cc__clamp_corners(r, bb.width, bb.height);
+  if (r.topLeft == r.topRight && r.topLeft == r.bottomLeft &&
+      r.topLeft == r.bottomRight) {
+    if (r.topLeft > 0) {
+      float shorter = bb.width < bb.height ? bb.width : bb.height;
+      DrawRectangleRounded((Rectangle){bb.x, bb.y, bb.width, bb.height},
+                           r.topLeft * 2 / shorter, 8, c);
+    } else {
+      DrawRectangle(bb.x, bb.y, bb.width, bb.height, c);
+    }
+    return;
+  }
+  Vector2 pts[2 + 4 * (CC__FILL_SEGMENTS + 1)];
+  int n = cc__rounded_rect_fan(bb.x, bb.y, bb.width, bb.height, r,
+                               CC__FILL_SEGMENTS, &pts[0].x);
+  DrawTriangleFan(pts, n, c);
+}
+
 void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
   cc__scissor_depth = 0;
   cc__rounded_image_frame++;
@@ -701,9 +727,13 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
         }
       }
 
+      float img_radius = cc__clamp_corners(imgData->cornerRadius,
+                                           boundingBox.width,
+                                           boundingBox.height)
+                             .topLeft;
       /* Rounded path: render through a cached RT with a rounded-rect alpha
        * mask. */
-      if (imgData->cornerRadius.topLeft > 0) {
+      if (img_radius > 0) {
         int w = (int)roundf(boundingBox.width);
         int h = (int)roundf(boundingBox.height);
         if (w > 0 && h > 0) {
@@ -711,7 +741,7 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
               cc__rounded_image_cache_get(renderCommand->id, w, h);
           if (e) {
             float shorter = (w < h) ? (float)w : (float)h;
-            float roundness = (imgData->cornerRadius.topLeft * 2.0f) / shorter;
+            float roundness = (img_radius * 2.0f) / shorter;
             if (roundness > 1.0f)
               roundness = 1.0f;
 
@@ -759,24 +789,16 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
     }
     case CLAY_RENDER_COMMAND_TYPE_RECTANGLE: {
       Clay_RectangleRenderData *config = &renderCommand->renderData.rectangle;
-      if (config->cornerRadius.topLeft > 0) {
-        float radius = (config->cornerRadius.topLeft * 2) /
-                       (float)((boundingBox.width > boundingBox.height)
-                                   ? boundingBox.height
-                                   : boundingBox.width);
-        DrawRectangleRounded(
-            (Rectangle){boundingBox.x, boundingBox.y, boundingBox.width,
-                        boundingBox.height},
-            radius, 8, CLAY_COLOR_TO_RAYLIB_COLOR(config->backgroundColor));
-      } else {
-        DrawRectangle(boundingBox.x, boundingBox.y, boundingBox.width,
-                      boundingBox.height,
-                      CLAY_COLOR_TO_RAYLIB_COLOR(config->backgroundColor));
-      }
+      cc__fill_rect(boundingBox, config->cornerRadius,
+                    CLAY_COLOR_TO_RAYLIB_COLOR(config->backgroundColor));
       break;
     }
     case CLAY_RENDER_COMMAND_TYPE_BORDER: {
-      Clay_BorderRenderData *config = &renderCommand->renderData.border;
+      Clay_BorderRenderData border = renderCommand->renderData.border;
+      border.cornerRadius = cc__clamp_corners(border.cornerRadius,
+                                              boundingBox.width,
+                                              boundingBox.height);
+      Clay_BorderRenderData *config = &border;
       bool rounded = config->cornerRadius.topLeft > 0 ||
                      config->cornerRadius.topRight > 0 ||
                      config->cornerRadius.bottomLeft > 0 ||
@@ -882,19 +904,8 @@ void Clay_Raylib_Render(Clay_RenderCommandArray renderCommands, Font *fonts) {
           if (bg) {
             Clay_RectangleRenderData *bg_cfg = &bg->renderData.rectangle;
             Clay_BoundingBox bg_bb = bg->boundingBox;
-            if (bg_cfg->cornerRadius.topLeft > 0) {
-              float radius = (bg_cfg->cornerRadius.topLeft * 2) /
-                             (float)((bg_bb.width > bg_bb.height)
-                                         ? bg_bb.height
-                                         : bg_bb.width);
-              DrawRectangleRounded(
-                  (Rectangle){bg_bb.x, bg_bb.y, bg_bb.width, bg_bb.height},
-                  radius, 8,
-                  CLAY_COLOR_TO_RAYLIB_COLOR(bg_cfg->backgroundColor));
-            } else {
-              DrawRectangle(bg_bb.x, bg_bb.y, bg_bb.width, bg_bb.height,
-                            CLAY_COLOR_TO_RAYLIB_COLOR(bg_cfg->backgroundColor));
-            }
+            cc__fill_rect(bg_bb, bg_cfg->cornerRadius,
+                          CLAY_COLOR_TO_RAYLIB_COLOR(bg_cfg->backgroundColor));
             skip_index = j + 1;
           }
         }

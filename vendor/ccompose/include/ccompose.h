@@ -74,6 +74,11 @@
  *   Text macro          Text("string", ...)
  *   Leaf helpers        HSpacer(), VSpacer(), HDivider(), VDivider()
  *                       (auto-id, safe in loops)
+ *   Input               CC_KeyDown, CC_KeyPressed, CC_ShortcutPressed,
+ *                       CC_ModsDown, CC_MouseDown, CC_MousePressed,
+ *                       CC_MouseDelta, CC_WheelDelta, CC_MouseActive
+ *   Draw helpers        CC_FillRect, CC_FillRoundedRect, CC_FillArc,
+ *                       CC_StrokeLine, CC_ToRaylibColor
  *   Transitions         DefineTransition(name, dur, .enter = {...}, ...)
  *                       CC_EaseOut, CC_Linear, CC_EaseIn, CC_EaseInOut
  *
@@ -110,14 +115,19 @@
 #include "ccompose/draw.h"
 #include "ccompose/element.h"
 #include "ccompose/image.h"
+#include "ccompose/input.h"
 #include "ccompose/leaf.h"
+#include "ccompose/popup.h"
 #include "ccompose/progress.h"
 #include "ccompose/scroll.h"
 #include "ccompose/shadow.h"
+#include "ccompose/stepper.h"
 #include "ccompose/sugar.h"
 #include "ccompose/task.h"
 #include "ccompose/text.h"
 #include "ccompose/text_input.h"
+#include "ccompose/toast.h"
+#include "ccompose/toggle.h"
 #include "ccompose/transition.h"
 #include "ccompose/types.h"
 

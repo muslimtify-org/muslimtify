@@ -4,6 +4,7 @@
 
 #include <stdio.h>
 #include <stdlib.h>
+#include <time.h>
 
 bool cc__initialized = false;
 Clay_Dimensions cc__viewport = {800.0f, 600.0f};
@@ -12,12 +13,56 @@ Clay_Dimensions cc__viewport = {800.0f, 600.0f};
  * command stream either way, so headless builds store it too. */
 CC_Color cc__background_color = {0, 0, 0, 255};
 
+bool cc__redraw_wanted = false;
+static double cc__frames_until = 0.0;
+static bool cc__frame_requested = false;
+
 static void *cc__arena_memory = NULL;
 static void (*cc__error_handler_override)(CC_ErrorData) = NULL;
 
 static void cc__default_error_handler(CC_ErrorData error) {
   fprintf(stderr, "ccompose/clay error: %.*s\n", (int)error.errorText.length,
           error.errorText.chars);
+}
+
+#ifdef CCOMPOSE_NO_BACKEND
+/* Headless clock. timespec_get is the one C11 clock call that Linux,
+ * macOS and MSVC all have. It reads wall time, so CC_Time clamps it to
+ * never run backwards. */
+static double cc__start_time = 0.0;
+static double cc__last_time = 0.0;
+static double cc__last_begin = -1.0;
+static float cc__frame_time = 0.0f;
+
+static double cc__now(void) {
+  struct timespec ts;
+  if (timespec_get(&ts, TIME_UTC) != TIME_UTC)
+    return 0.0;
+  return (double)ts.tv_sec + (double)ts.tv_nsec / 1e9;
+}
+#endif
+
+double CC_Time(void) {
+  if (!cc__initialized)
+    return 0.0;
+#ifndef CCOMPOSE_NO_BACKEND
+  return GetTime();
+#else
+  double t = cc__now() - cc__start_time;
+  if (t > cc__last_time)
+    cc__last_time = t;
+  return cc__last_time;
+#endif
+}
+
+float CC_FrameTime(void) {
+  if (!cc__initialized)
+    return 0.0f;
+#ifndef CCOMPOSE_NO_BACKEND
+  return GetFrameTime();
+#else
+  return cc__frame_time;
+#endif
 }
 
 #ifndef CCOMPOSE_NO_BACKEND
@@ -68,6 +113,15 @@ void CC_SetErrorHandler(void (*handler)(CC_ErrorData)) {
   cc__error_handler_override = handler;
 }
 
+void CC_RequestFrames(double seconds) {
+  cc__frame_requested = true;
+  if (seconds > 0.0) {
+    double until = CC_Time() + seconds;
+    if (until > cc__frames_until)
+      cc__frames_until = until;
+  }
+}
+
 void CC_Shutdown(void) {
 #ifndef CCOMPOSE_NO_BACKEND
   if (cc__initialized) {
@@ -75,7 +129,9 @@ void CC_Shutdown(void) {
   }
 #endif
   cc__task_shutdown();
+  cc__popup_reset();
   cc__intern_shutdown();
+  cc__toast_shutdown();
   if (cc__arena_memory != NULL) {
     free(cc__arena_memory);
     cc__arena_memory = NULL;
@@ -84,6 +140,9 @@ void CC_Shutdown(void) {
     Clay_SetCurrentContext(NULL);
   }
   cc__initialized = false;
+  cc__frames_until = 0.0;
+  cc__frame_requested = false;
+  cc__redraw_wanted = false;
 }
 
 void CC_Init(void) {
@@ -115,15 +174,26 @@ void CC_Init(void) {
   cc__backend_after_clay_init();
 #else
   cc__headless_after_clay_init();
+  cc__start_time = cc__now();
+  cc__last_time = 0.0;
+  cc__last_begin = -1.0;
+  cc__frame_time = 0.0f;
 #endif
 
   atexit(CC_Shutdown);
   cc__initialized = true;
+  CC_RequestFrames(0.1);
 }
 
 void CC_Begin(void) {
   if (!cc__initialized)
     CC_Init();
+#ifdef CCOMPOSE_NO_BACKEND
+  double now = CC_Time();
+  if (cc__last_begin >= 0.0)
+    cc__frame_time = (float)(now - cc__last_begin);
+  cc__last_begin = now;
+#endif
 #ifndef CCOMPOSE_NO_BACKEND
   cc__image_reset();
   cc__draw_reset();
@@ -132,16 +202,40 @@ void CC_Begin(void) {
 #endif
   cc__element_reset();
   cc__shadow_reset();
-  cc__task_poll();
+  if (cc__task_poll())
+    CC_RequestFrames(0);
   Clay_BeginLayout();
 }
 
 CC_RenderCommandArray CC_End(void) {
 #ifndef CCOMPOSE_NO_BACKEND
   Clay_RenderCommandArray commands = Clay_EndLayout(GetFrameTime());
-  cc__backend_end_frame(commands);
-  return commands;
 #else
-  return Clay_EndLayout(0.0f);
+  Clay_RenderCommandArray commands = Clay_EndLayout(0.0f);
+#endif
+  cc__redraw_wanted = cc__frame_requested || CC_Time() < cc__frames_until ||
+                      cc__clay_animating();
+  cc__frame_requested = false;
+#ifndef CCOMPOSE_NO_BACKEND
+  cc__backend_end_frame(commands, cc__redraw_wanted);
+#endif
+  return commands;
+}
+
+bool CC_Screenshot(const char *path) {
+#ifndef CCOMPOSE_NO_BACKEND
+  if (path == NULL || !cc__initialized)
+    return false;
+  /* vibekit: reads the back buffer after EndDrawing swapped it, as
+   * raylib's own F12 screenshot does. GL leaves it undefined, so a driver
+   * that discards it gives a blank image. Upgrade path: capture inside
+   * cc__backend_end_frame before EndDrawing. */
+  Image img = LoadImageFromScreen();
+  bool ok = ExportImage(img, path);
+  UnloadImage(img);
+  return ok;
+#else
+  (void)path;
+  return false;
 #endif
 }

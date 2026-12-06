@@ -3,7 +3,6 @@
 #include "organisms/organisms.h"
 #include "tokens/tokens.h"
 #include <ccompose.h>
-#include <raylib.h>
 #include <stdio.h>
 
 // The OFFSET column holds a stepper: two outline buttons and its 56 wide value. CHIP_EST_W
@@ -74,7 +73,7 @@ static void reminder_cell(
           }
           if ((in & CC_TEXT_INPUT_SUBMITTED) != 0) {
             *ev = (NotifEvent){.action = NOTIF_SUBMIT_ADD, .prayer = p, .after = after};
-          } else if ((in & CC_TEXT_INPUT_BLURRED) != 0 || IsKeyPressed(KEY_ESCAPE)) {
+          } else if ((in & CC_TEXT_INPUT_BLURRED) != 0 || CC_KeyPressed(CC_KEY_ESCAPE)) {
             *ev = (NotifEvent){.action = NOTIF_CLOSE_ADD};
           }
         } else if (last && ui_chip(t, ui_id(cell, "plus", -1), "+", CHIP_OUTLINE)) {
