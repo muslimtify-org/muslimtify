@@ -2,6 +2,7 @@
 
 #include "internal.h"
 
+#include <stdarg.h>
 #include <stdio.h>
 #include <stdlib.h>
 
@@ -106,4 +107,28 @@ CC_String CC_StrIntern(const char *s) {
   const char *interned = cc__intern_get_or_add(s, length);
   return (CC_String){
       .isStaticallyAllocated = true, .length = length, .chars = interned};
+}
+
+const char *CC_IdF(const char *fmt, ...) {
+  char stack[256];
+  va_list args;
+  va_start(args, fmt);
+  int length = vsnprintf(stack, sizeof stack, fmt, args);
+  va_end(args);
+  if (length < 0)
+    return "";
+  if ((size_t)length < sizeof stack)
+    return CC_StrIntern(stack).chars;
+
+  char *heap = (char *)malloc((size_t)length + 1u);
+  if (heap == NULL) {
+    fprintf(stderr, "ccompose: out of memory formatting id\n");
+    exit(EXIT_FAILURE);
+  }
+  va_start(args, fmt);
+  vsnprintf(heap, (size_t)length + 1u, fmt, args);
+  va_end(args);
+  const char *interned = CC_StrIntern(heap).chars;
+  free(heap);
+  return interned;
 }

@@ -22,7 +22,9 @@ extern "C" {
  *
  * The glyph atlas is mipmapped and sampled trilinearly, so one font
  * loaded at the largest size you draw stays clean at smaller sizes.
- * Drawing larger than base_size still blurs.
+ * Text drawn larger than base_size rebuilds the atlas at the drawn size rounded
+ * up to a multiple of 16, up to CC_FONT_MAX_ATLAS_SIZE, so it stays sharp. Font
+ * 0, raylib's bitmap default, is never rebuilt.
  *
  * Example:
  *
@@ -34,6 +36,9 @@ extern "C" {
  *          .textColor = Color(255, 255, 255, 255));
  */
 int CC_LoadFont(const char *path, int base_size);
+
+/* Largest atlas size, in pixels, a loaded font is rebuilt at. */
+#define CC_FONT_MAX_ATLAS_SIZE 128
 
 /* Make an already-loaded font the global default text font, and set the
  * global default text size.

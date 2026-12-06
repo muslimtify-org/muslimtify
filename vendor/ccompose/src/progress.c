@@ -42,6 +42,8 @@ static CC_Color cc__progress_track(CC_Color fill, CC_Color track) {
 void CC_LinearProgress(float value, CC_LinearProgressOpts opts) {
   CC_Color fill = (opts.color.a == 0) ? cc__font_global_color : opts.color;
   CC_Color track = cc__progress_track(fill, opts.trackColor);
+  if (value < 0.0f)
+    CC_RequestFrames(0);
   float start = 0.0f;
   float end = value > 1.0f ? 1.0f : value;
   if (value < 0.0f) {
@@ -116,6 +118,8 @@ static void cc__paint_ring(CC_BoundingBox bb, void *user) {
 #endif
 
 void CC_CircularProgress(float value, CC_CircularProgressOpts opts) {
+  if (value < 0.0f)
+    CC_RequestFrames(0);
   CC_ElementDeclaration decl = {
       .layout = {.sizing = {.width = cc__axis_or(opts.sizing.width,
                                                  CLAY_SIZING_FIXED(40)),

@@ -1,7 +1,7 @@
 cmake_minimum_required(VERSION 3.23)
 
 project(ccompose
-    VERSION 0.1.9
+    VERSION 0.2.0
     DESCRIPTION "Jetpack-Compose-shaped wrapper around Clay"
     HOMEPAGE_URL "https://github.com/rizukirr/ccompose"
     LANGUAGES C
@@ -89,6 +89,7 @@ function(ccompose_define_library target)
         src/element.c
         src/leaf.c
         src/progress.c
+        src/stepper.c
         src/text_input.c
         src/shadow.c
         src/draw.c
@@ -97,6 +98,10 @@ function(ccompose_define_library target)
         src/scroll.c
         src/easing.c
         src/task.c
+        src/input.c
+        src/toggle.c
+        src/popup.c
+        src/toast.c
     )
     target_compile_features(${target} PUBLIC c_std_${CCOMPOSE_C_STANDARD})
     set_target_properties(${target} PROPERTIES
@@ -220,6 +225,20 @@ if(CCOMPOSE_BUILD_TESTS)
     ccompose_add_test(ccompose_text_input_test    tests/text_input_test.c)
     ccompose_add_test(ccompose_wrappers_test      tests/wrappers_test.c)
     ccompose_add_test(ccompose_task_test          tests/task_test.c)
+    ccompose_add_test(ccompose_corner_radius_test tests/corner_radius_test.c)
+    ccompose_add_test(ccompose_rounded_fan_test   tests/rounded_fan_test.c)
+    ccompose_add_test(ccompose_time_test          tests/time_test.c)
+    ccompose_add_test(ccompose_input_test         tests/input_test.c)
+    ccompose_add_test(ccompose_redraw_test        tests/redraw_test.c)
+    ccompose_add_test(ccompose_screenshot_test    tests/screenshot_test.c)
+    ccompose_add_test(ccompose_id_test            tests/id_test.c)
+    ccompose_add_test(ccompose_draw_helpers_test  tests/draw_helpers_test.c)
+    ccompose_add_test(ccompose_font_atlas_test    tests/font_atlas_test.c)
+    ccompose_add_test(ccompose_toggle_test        tests/toggle_test.c)
+    ccompose_add_test(ccompose_stepper_test tests/stepper_test.c)
+    ccompose_add_test(ccompose_popup_test         tests/popup_test.c)
+    ccompose_add_test(ccompose_toast_test         tests/toast_test.c)
+    ccompose_add_test(ccompose_date_picker_test   tests/date_picker_test.c)
 endif()
 
 # ---------- Install / export ----------

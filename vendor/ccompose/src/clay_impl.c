@@ -7,10 +7,73 @@
 
 #define CLAY_IMPLEMENTATION
 #include "internal.h"
+#include <math.h>
+
+Clay_CornerRadius cc__clamp_corners(Clay_CornerRadius r, float width,
+                                    float height) {
+  float max = (width < height ? width : height) * 0.5f;
+  if (!(max > 0))
+    max = 0;
+  float *c[4] = {&r.topLeft, &r.topRight, &r.bottomLeft, &r.bottomRight};
+  for (int i = 0; i < 4; i++)
+    *c[i] = *c[i] > max ? max : (*c[i] > 0 ? *c[i] : 0);
+  return r;
+}
+
+int cc__rounded_rect_fan(float x, float y, float w, float h,
+                         Clay_CornerRadius r, int segments, float *xy) {
+  float rad[4] = {r.topLeft, r.bottomLeft, r.bottomRight, r.topRight};
+  float cx[4] = {x + rad[0], x + rad[1], x + w - rad[2], x + w - rad[3]};
+  float cy[4] = {y + rad[0], y + h - rad[1], y + h - rad[2], y + rad[3]};
+  int n = 0;
+  xy[n++] = x + w * 0.5f;
+  xy[n++] = y + h * 0.5f;
+  for (int k = 0; k < 4; k++) {
+    if (!(rad[k] > 0)) {
+      xy[n++] = cx[k];
+      xy[n++] = cy[k];
+      continue;
+    }
+    float start = (270.0f - 90.0f * k) * 3.14159265f / 180.0f;
+    for (int s = 0; s <= segments; s++) {
+      float a = start - 1.57079633f * s / segments;
+      xy[n++] = cx[k] + rad[k] * cosf(a);
+      xy[n++] = cy[k] + rad[k] * sinf(a);
+    }
+  }
+  xy[n] = xy[2];
+  xy[n + 1] = xy[3];
+  n += 2;
+  return n / 2;
+}
+
+bool cc__clay_animating(void) {
+  Clay_Context *context = Clay_GetCurrentContext();
+  if (context == NULL)
+    return false;
+  for (int32_t i = 0; i < context->transitionDatas.length; i++) {
+    if (Clay__TransitionDataInternalArray_Get(&context->transitionDatas, i)
+            ->state != CLAY_TRANSITION_STATE_IDLE)
+      return true;
+  }
+  for (int32_t i = 0; i < context->scrollContainerDatas.length; i++) {
+    Clay__ScrollContainerDataInternal *d =
+        Clay__ScrollContainerDataInternalArray_Get(
+            &context->scrollContainerDatas, i);
+    if (d->scrollMomentum.x != 0 || d->scrollMomentum.y != 0 ||
+        d->pointerScrollActive)
+      return true;
+  }
+  return false;
+}
 
 #ifndef CCOMPOSE_NO_BACKEND
 
 #include "clay_renderer_raylib.c"
+
+void cc__fill_box(Clay_BoundingBox bb, Clay_CornerRadius r, Clay_Color c) {
+  cc__fill_rect(bb, r, CC_ToRaylibColor(c));
+}
 
 void cc__backend_init(void) {
   Clay_Raylib_Initialize(cc__window_width, cc__window_height, cc__window_title,
@@ -38,7 +101,11 @@ void cc__backend_begin_frame(void) {
                               GetFrameTime());
 }
 
-void cc__backend_end_frame(Clay_RenderCommandArray commands) {
+void cc__backend_end_frame(Clay_RenderCommandArray commands, bool redraw) {
+  if (cc__font_grow(commands)) {
+    redraw = true;
+    CC_RequestFrames(0);
+  }
   BeginDrawing();
   ClearBackground((Color){
       (unsigned char)cc__background_color.r,
@@ -47,13 +114,20 @@ void cc__backend_end_frame(Clay_RenderCommandArray commands) {
       (unsigned char)cc__background_color.a,
   });
   Clay_Raylib_Render(commands, cc__fonts);
+  if (redraw)
+    DisableEventWaiting();
+  else
+    EnableEventWaiting();
   EndDrawing();
+  if (!redraw)
+    CC_RequestFrames(0.1); /* the wait returned on input */
 }
 
 void cc__backend_shutdown(void) {
   for (int i = 1; i < cc__font_count; ++i) {
     UnloadFont(cc__fonts[i]);
   }
+  cc__font_free_paths();
   cc__font_count = 0;
   cc__font_global_id = 0;
   Clay_Raylib_Close();

@@ -285,6 +285,8 @@ int CC_TextInput(const char *id, CC_TextEdit *edit, CC_TextInputOpts opts) {
   } else {
     /* The caret is always laid out so focus never shifts the text, and is
      * painted only while focused and in the lit half of the blink. */
+    if (focused)
+      CC_RequestFrames(0);
     bool lit = focused && fmod(GetTimeForCaret(), 1.0) < 0.5;
     CC_Color paint = caret;
     if (!lit)
