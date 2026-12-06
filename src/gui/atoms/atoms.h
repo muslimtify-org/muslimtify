@@ -51,9 +51,6 @@ void ui_divider(const Theme *t);
 int ui_text_field(
     const Theme *t, const char *id, CC_TextEdit *e, const char *placeholder, bool fill_width
 );
-// True when a text field had keyboard focus since the last call. Its caret blinks, so the window
-// keeps drawing while one has focus.
-bool ui_text_field_take_focus(void);
 
 // "<id>.<suffix>" or "<id>.<suffix><index>" for index >= 0. The result is only valid until the
 // fifth call after this one, which is enough because ccompose interns an id as soon as it sees it.

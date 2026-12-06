@@ -50,6 +50,5 @@ Five tests are Linux-only (guarded by `if(NOT WIN32)`): `cmd_daemon`, `muslimtif
 ## Rules
 - In `src/gui`, every action that changes the config calls `muslimtify_reload` before it changes and saves, because the daemon and the CLI rewrite `config.json` while the window is open (see the `muslimtify_reload` comment in `include/muslimtify.h`).
 - `ui_id()` returns a slot in a 4-entry ring buffer: pass the result straight to ccompose, or `CC_StrIntern` it before making more `ui_id` calls.
-- Never give a bordered ccompose element a corner radius above half its height: ccompose's raylib renderer does not clamp it.
 - On Linux every distro builds one package, `muslimtify`, holding the CLI, `muslimtifyd` and the GUI. Every `install()` still names its component (`daemon`, `cli` or `gui`), and a new installed file needs a line in the spec's `%files`.
 - The GUI binary is `build/bin/muslimtify-gui`; `--screenshot=PATH --screen=today|week|preferences --theme=light|dark` renders one frame set to a PNG and exits.

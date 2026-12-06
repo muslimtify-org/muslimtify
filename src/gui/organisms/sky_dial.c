@@ -178,8 +178,8 @@ static double last_move;
 
 // Birds keep below min_y, the top of the dial's frame, so they never cross the headline.
 static void birds_step(CC_BoundingBox bb, Vector2 mouse, float min_y, float out[BIRDS][4]) {
-  double now = GetTime();
-  float dt = fminf(GetFrameTime(), 0.05f);
+  double now = CC_Time();
+  float dt = fminf(CC_FrameTime(), 0.05f);
   if (!birds_ready) {
     for (int i = 0; i < BIRDS; i++) {
       birds[i] = (Bird){
@@ -277,7 +277,7 @@ void sky_paint_backdrop(CC_BoundingBox bb, void *user) {
   BeginShaderMode(shader);
   SetShaderValue(shader, loc[U_SIZE], dims, SHADER_UNIFORM_VEC2);
   SetShaderValue(shader, loc[U_MOUSE], pointer, SHADER_UNIFORM_VEC2);
-  set_float(U_TIME, (float)GetTime());
+  set_float(U_TIME, (float)CC_Time());
   set_float(U_NOW, frame.now_min);
   set_float(U_DAY, frame.day);
   SetShaderValueV(shader, loc[U_SUN_ALT], frame.sun_alt, SHADER_UNIFORM_FLOAT, SAMPLES);

@@ -2,8 +2,7 @@
 #include "theme/fonts.h"
 #include "tokens/tokens.h"
 
-// ccompose's border renderer does not clamp corner radii, so a RADIUS_PILL outline draws arcs
-// across the window. A fixed height gives the pill an exact radius instead.
+// Chips share one height, scaled with the text size.
 enum { CHIP_H = 26 };
 
 bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
@@ -18,7 +17,7 @@ bool ui_chip(const Theme *t, const char *id, const char *label, ChipKind kind) {
            .padding = PadSymmetric(10, 0),
            .childAlignment = {.x = AlignXCenter(), .y = AlignYCenter()}},
       .backgroundColor = fill,
-      .cornerRadius = RadiusAll(h / 2.0f),
+      .cornerRadius = RadiusAll(RADIUS_PILL),
       .border = {.color = t->c.border, .width = BorderAll(filled ? 0 : 1)}
   ) {
     Text(
