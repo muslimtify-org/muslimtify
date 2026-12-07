@@ -61,7 +61,7 @@ cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
 - Modify: `uninstall.sh:115-126`
 - Modify: `uninstall.sh:197-205`
 
-- [ ] Step 1: In `CMakeLists.txt:450-457`, add the scalable SVG install rule in the `else()` branch under `COMPONENT daemon`:
+- [x] Step 1: In `CMakeLists.txt:450-457`, add the scalable SVG install rule in the `else()` branch under `COMPONENT daemon`:
 ```cmake
     install(FILES assets/muslimtify.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps/ COMPONENT daemon)
@@ -70,16 +70,16 @@ cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
     install(FILES assets/muslimtify.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps/ COMPONENT daemon)
 ```
-- [ ] Step 2: In `.packages/fedora/muslimtify.spec:79-82`, add the `%files` entry right below the 128x128 PNG line:
+- [x] Step 2: In `.packages/fedora/muslimtify.spec:79-82`, add the `%files` entry right below the 128x128 PNG line:
 ```spec
 %{_datadir}/icons/hicolor/128x128/apps/muslimtify.png
 %{_datadir}/icons/hicolor/scalable/apps/muslimtify.svg
 %{_datadir}/pixmaps/muslimtify.png
 ```
-- [ ] Step 3: In `uninstall.sh:115-126` and `uninstall.sh:200-204`, add `"$INSTALL_PREFIX/share/icons/hicolor/scalable/apps/muslimtify.svg"` to the removal loop and `sudo rm -f /usr/local/share/icons/hicolor/scalable/apps/muslimtify.svg` to the manual uninstall reference.
-- [ ] Step 4: Run `cmake -S . -B build && rm -rf /tmp/muslimtify-install-check && cmake --install build --prefix /tmp/muslimtify-install-check --component daemon && test -f /tmp/muslimtify-install-check/share/icons/hicolor/scalable/apps/muslimtify.svg`
-- [ ] Step 5: Run `grep -c 'hicolor/scalable/apps/muslimtify.svg' .packages/fedora/muslimtify.spec uninstall.sh`
-- [ ] Step 6: Commit `CMakeLists.txt`, `.packages/fedora/muslimtify.spec`, and `uninstall.sh` with message `feat(packaging): install scalable muslimtify.svg icon on Linux`
+- [x] Step 3: In `uninstall.sh:115-126` and `uninstall.sh:200-204`, add `"$INSTALL_PREFIX/share/icons/hicolor/scalable/apps/muslimtify.svg"` to the removal loop and `sudo rm -f /usr/local/share/icons/hicolor/scalable/apps/muslimtify.svg` to the manual uninstall reference.
+- [x] Step 4: Run `cmake -S . -B build && rm -rf /tmp/muslimtify-install-check && cmake --install build --prefix /tmp/muslimtify-install-check --component daemon && test -f /tmp/muslimtify-install-check/share/icons/hicolor/scalable/apps/muslimtify.svg`
+- [x] Step 5: Run `grep -c 'hicolor/scalable/apps/muslimtify.svg' .packages/fedora/muslimtify.spec uninstall.sh`
+- [x] Step 6: Commit `CMakeLists.txt`, `.packages/fedora/muslimtify.spec`, and `uninstall.sh` with message `feat(packaging): install scalable muslimtify.svg icon on Linux`
 
 ### Task 3: Set GUI runtime window icon and align dark palette tokens → verify: `cmake --build build`, `ctest --test-dir build --output-on-failure`, and `clang-format --dry-run --Werror src/gui/main.c src/gui/tokens/palette.c` all exit 0
 
