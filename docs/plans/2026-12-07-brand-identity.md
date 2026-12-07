@@ -90,7 +90,7 @@ cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
 - Modify: `src/gui/main.c:70-100`
 - Modify: `src/gui/tokens/palette.c:3-22`
 
-- [ ] Step 1: In `src/gui/main.c`, add `#include "platform.h"` in sorted order between `"organisms/sky_dial.h"` and `"screens/screens.h"`, add helper `set_window_icon` before `main`, and call it right after `CC_Init()`:
+- [x] Step 1: In `src/gui/main.c`, add `#include "platform.h"` in sorted order between `"organisms/sky_dial.h"` and `"screens/screens.h"`, add helper `set_window_icon` before `main`, and call it right after `CC_Init()`:
 ```c
 static void set_window_icon(void) {
   char path[PLATFORM_PATH_MAX];
@@ -105,7 +105,7 @@ static void set_window_icon(void) {
   }
 }
 ```
-- [ ] Step 2: In `src/gui/tokens/palette.c:3-22`, align `PALETTE_DARK` to the unified Sky Dial Night-Sea tokens while keeping `surface` `#0B1220` and `accent` dark for OFF toggle tracks:
+- [x] Step 2: In `src/gui/tokens/palette.c:3-22`, align `PALETTE_DARK` to the unified Sky Dial Night-Sea tokens while keeping `surface` `#0B1220` and `accent` dark for OFF toggle tracks:
 ```c
 const Palette PALETTE_DARK = {
     .primary = {233, 200, 119, 255},
@@ -128,11 +128,11 @@ const Palette PALETTE_DARK = {
     .on_error = {5, 10, 23, 255},
 };
 ```
-- [ ] Step 3: Run `clang-format -i src/gui/main.c src/gui/tokens/palette.c`
-- [ ] Step 4: Run `cmake --build build`
-- [ ] Step 5: Run `ctest --test-dir build --output-on-failure`
-- [ ] Step 6: Run `clang-format --dry-run --Werror src/gui/main.c src/gui/tokens/palette.c`
-- [ ] Step 7: Commit `src/gui/main.c` and `src/gui/tokens/palette.c` with message `feat(gui): set window icon and align dark palette with Sky Dial brand`
+- [x] Step 3: Run `clang-format -i src/gui/main.c src/gui/tokens/palette.c`
+- [x] Step 4: Run `cmake --build build`
+- [x] Step 5: Run `ctest --test-dir build --output-on-failure`
+- [x] Step 6: Run `clang-format --dry-run --Werror src/gui/main.c src/gui/tokens/palette.c`
+- [x] Step 7: Commit `src/gui/main.c` and `src/gui/tokens/palette.c` with message `feat(gui): set window icon and align dark palette with Sky Dial brand`
 
 ### Task 4: Add Sky Dial brand banner to README → verify: `grep -c assets/muslimtify-banner.png README.md` exits 0 with at least 1 match
 
