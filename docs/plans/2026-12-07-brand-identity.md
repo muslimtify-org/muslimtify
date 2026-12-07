@@ -30,7 +30,7 @@
 - Create: `assets/muslimtify-banner.svg`
 - Create: `assets/muslimtify-banner-1280x640.svg`
 
-- [ ] Step 1: Copy all 13 approved brand assets from `/home/rizukirr/Projects/muslimtify/assets/` into this worktree's `assets/` directory:
+- [x] Step 1: Copy all 13 approved brand assets from `/home/rizukirr/Projects/muslimtify/assets/` into this worktree's `assets/` directory:
 ```sh
 cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify.png \
@@ -47,9 +47,9 @@ cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner-1280x640.svg \
    assets/
 ```
-- [ ] Step 2: Run `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png assets/muslimtify-banner-1280x640.png`
-- [ ] Step 3: Run `python3 -c 'import glob, xml.etree.ElementTree as ET; files = sorted(glob.glob("assets/*.svg")); assert len(files) >= 7; [ET.parse(f) for f in files]'`
-- [ ] Step 4: Commit all 13 files in `assets/` with message `feat(assets): update icons and banners to Sky Dial brand`
+- [x] Step 2: Run `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png assets/muslimtify-banner-1280x640.png`
+- [x] Step 3: Run `python3 -c 'import glob, xml.etree.ElementTree as ET; files = sorted(glob.glob("assets/*.svg")); assert len(files) >= 7; [ET.parse(f) for f in files]'`
+- [x] Step 4: Commit all 13 files in `assets/` with message `feat(assets): update icons and banners to Sky Dial brand`
 
 ### Task 2: Wire scalable SVG icon into Linux install, Fedora spec, and uninstaller → verify: `cmake -S . -B build` and `cmake --install build --prefix /tmp/muslimtify-install-check --component daemon` exit 0, `/tmp/muslimtify-install-check/share/icons/hicolor/scalable/apps/muslimtify.svg` exists, and `grep -c hicolor/scalable/apps/muslimtify.svg` finds at least 1 match in `.packages/fedora/muslimtify.spec` and at least 1 match in `uninstall.sh`
 
