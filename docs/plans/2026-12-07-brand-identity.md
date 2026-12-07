@@ -141,11 +141,11 @@ const Palette PALETTE_DARK = {
 **Files:**
 - Modify: `README.md:1-5`
 
-- [ ] Step 1: Add the Sky Dial banner image at the top of `README.md` right above `# Muslimtify`:
+- [x] Step 1: Add the Sky Dial banner image at the top of `README.md` right above `# Muslimtify`:
 ```markdown
 ![Muslimtify](assets/muslimtify-banner.png)
 
 # Muslimtify
 ```
-- [ ] Step 2: Run `grep -c 'assets/muslimtify-banner.png' README.md`
-- [ ] Step 3: Commit `README.md` with message `docs(readme): add Sky Dial brand banner`
+- [x] Step 2: Run `grep -c 'assets/muslimtify-banner.png' README.md`
+- [x] Step 3: Commit `README.md` with message `docs(readme): add Sky Dial brand banner`
