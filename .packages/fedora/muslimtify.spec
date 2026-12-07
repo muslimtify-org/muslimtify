@@ -78,6 +78,7 @@ fi
 %{_datadir}/muslimtify/
 %{_datadir}/applications/muslimtify.desktop
 %{_datadir}/icons/hicolor/128x128/apps/muslimtify.png
+%{_datadir}/icons/hicolor/scalable/apps/muslimtify.svg
 %{_datadir}/pixmaps/muslimtify.png
 %{_prefix}/lib/systemd/user/muslimtify.service
 
