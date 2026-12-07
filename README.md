@@ -1,5 +1,3 @@
-![Muslimtify](assets/muslimtify-banner.png)
-
 # Muslimtify
 
 Muslimtify keeps you consistent with your daily prayers. It calculates prayer times on your own machine and sends desktop notifications on Linux and Windows: reminders before the Adhan (30, 15 and 5 minutes by default), the Adhan itself, and optional reminders after it for mosques where the congregation starts later. It supports 21 calculation methods, picks the standard one for your country, and needs no account and no tracking. The only network request is location detection through `ipinfo.io`, and you can avoid it by setting your coordinates by hand or reading them from a GPS receiver.
