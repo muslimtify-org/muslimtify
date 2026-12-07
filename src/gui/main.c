@@ -4,6 +4,7 @@
 #include "molecules/molecules.h"
 #include "organisms/organisms.h"
 #include "organisms/sky_dial.h"
+#include "platform.h"
 #include "screens/screens.h"
 #include "theme/fonts.h"
 #include "theme/theme.h"
@@ -69,6 +70,19 @@ static Screen parse_screen(const char *name) {
   return SCREEN_TODAY;
 }
 
+static void set_window_icon(void) {
+  char path[PLATFORM_PATH_MAX];
+  if (fonts_asset_path(path, sizeof path, "muslimtify.png") != 0) {
+    return;
+  }
+  Image icon = LoadImage(path);
+  if (icon.data != NULL) {
+    ImageFormat(&icon, PIXELFORMAT_UNCOMPRESSED_R8G8B8A8);
+    SetWindowIcon(icon);
+    UnloadImage(icon);
+  }
+}
+
 int main(int argc, char **argv) {
   const char *shot = NULL;
   const char *screen = "today";
@@ -91,6 +105,7 @@ int main(int argc, char **argv) {
   CC_SetWindow(WINDOW_W, WINDOW_H, "Muslimtify");
   CC_SetWindowFlags(FLAG_WINDOW_RESIZABLE | FLAG_MSAA_4X_HINT | FLAG_WINDOW_HIGHDPI);
   CC_Init();
+  set_window_icon();
   SetTargetFPS(TARGET_FPS);
   fonts_load();
   bool dial_ok = sky_dial_init();
