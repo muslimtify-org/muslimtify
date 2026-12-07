@@ -30,21 +30,21 @@
 - Create: `assets/muslimtify-banner.svg`
 - Create: `assets/muslimtify-banner-1280x640.svg`
 
-- [ ] Step 1: Copy the 5 approved raster/ICO assets and 6 SVG assets from `/home/rizukirr/Projects/muslimtify/assets/` plus the 1280x640 banner PNG and SVG from scratch into this worktree's `assets/` directory:
+- [ ] Step 1: Copy all 13 approved brand assets from `/home/rizukirr/Projects/muslimtify/assets/` into this worktree's `assets/` directory:
 ```sh
 cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify.ico \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner-master.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner.png \
+   /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner-1280x640.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-light.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-mark.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-mark-light.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-symbolic.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner.svg \
-   /home/rizukirr/.gemini/antigravity-cli/brain/19d23bdb-c0d9-4d1e-8f0b-4503c343b740/scratch/final_exports/muslimtify-banner-1280x640.png \
-   /home/rizukirr/.gemini/antigravity-cli/brain/19d23bdb-c0d9-4d1e-8f0b-4503c343b740/scratch/final_svg/muslimtify-banner-1280x640.svg \
+   /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner-1280x640.svg \
    assets/
 ```
 - [ ] Step 2: Run `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png assets/muslimtify-banner-1280x640.png`
