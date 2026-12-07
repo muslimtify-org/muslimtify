@@ -11,7 +11,7 @@
 - Keep `CMakeLists.txt` component assignments (`daemon` for notification/app icons, `gui` for GUI assets) and mirror every new Linux installed file in `.packages/fedora/muslimtify.spec` and `uninstall.sh`.
 - Run limits: at most 3 verify rounds, at most $0 on paid runs.
 
-### Task 1: Add approved Sky Dial brand assets → verify: `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png` exits 0 and Python `xml.etree.ElementTree.parse` exits 0 for every `assets/*.svg` file with at least 6 SVG files
+### Task 1: Add approved Sky Dial brand assets → verify: `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png assets/muslimtify-banner-1280x640.png` exits 0 and Python `xml.etree.ElementTree.parse` exits 0 for every `assets/*.svg` file with at least 7 SVG files
 
 **Blocked by:** none
 
@@ -21,14 +21,16 @@
 - Modify: `assets/muslimtify.ico`
 - Modify: `assets/muslimtify-banner-master.png`
 - Modify: `assets/muslimtify-banner.png`
+- Create: `assets/muslimtify-banner-1280x640.png`
 - Create: `assets/muslimtify.svg`
 - Create: `assets/muslimtify-light.svg`
 - Create: `assets/muslimtify-mark.svg`
 - Create: `assets/muslimtify-mark-light.svg`
 - Create: `assets/muslimtify-symbolic.svg`
 - Create: `assets/muslimtify-banner.svg`
+- Create: `assets/muslimtify-banner-1280x640.svg`
 
-- [ ] Step 1: Copy the 5 approved raster/ICO assets and 6 SVG assets from `/home/rizukirr/Projects/muslimtify/assets/` into this worktree's `assets/` directory:
+- [ ] Step 1: Copy the 5 approved raster/ICO assets and 6 SVG assets from `/home/rizukirr/Projects/muslimtify/assets/` plus the 1280x640 banner PNG and SVG from scratch into this worktree's `assets/` directory:
 ```sh
 cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify.png \
@@ -41,11 +43,13 @@ cp /home/rizukirr/Projects/muslimtify/assets/muslimtify-master.png \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-mark-light.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-symbolic.svg \
    /home/rizukirr/Projects/muslimtify/assets/muslimtify-banner.svg \
+   /home/rizukirr/.gemini/antigravity-cli/brain/19d23bdb-c0d9-4d1e-8f0b-4503c343b740/scratch/final_exports/muslimtify-banner-1280x640.png \
+   /home/rizukirr/.gemini/antigravity-cli/brain/19d23bdb-c0d9-4d1e-8f0b-4503c343b740/scratch/final_svg/muslimtify-banner-1280x640.svg \
    assets/
 ```
-- [ ] Step 2: Run `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png`
-- [ ] Step 3: Run `python3 -c 'import glob, sys, xml.etree.ElementTree as ET; files = sorted(glob.glob("assets/*.svg")); assert len(files) >= 6; [ET.parse(f) for f in files]'`
-- [ ] Step 4: Commit all 11 files in `assets/` with message `feat(assets): update icons and banner to Sky Dial brand`
+- [ ] Step 2: Run `file assets/muslimtify.png assets/muslimtify-master.png assets/muslimtify.ico assets/muslimtify-banner.png assets/muslimtify-banner-master.png assets/muslimtify-banner-1280x640.png`
+- [ ] Step 3: Run `python3 -c 'import glob, xml.etree.ElementTree as ET; files = sorted(glob.glob("assets/*.svg")); assert len(files) >= 7; [ET.parse(f) for f in files]'`
+- [ ] Step 4: Commit all 13 files in `assets/` with message `feat(assets): update icons and banners to Sky Dial brand`
 
 ### Task 2: Wire scalable SVG icon into Linux install, Fedora spec, and uninstaller → verify: `cmake -S . -B build` and `cmake --install build --prefix /tmp/muslimtify-install-check --component daemon` exit 0, `/tmp/muslimtify-install-check/share/icons/hicolor/scalable/apps/muslimtify.svg` exists, and `grep -c hicolor/scalable/apps/muslimtify.svg` finds at least 1 match in `.packages/fedora/muslimtify.spec` and at least 1 match in `uninstall.sh`
 
