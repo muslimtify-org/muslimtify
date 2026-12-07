@@ -12,7 +12,7 @@ Muslimtify's new Sky Dial brand (Variant C, Precision Orbital) has been approved
 
 ## Goals
 
-1. All 11 approved Sky Dial brand assets live in `assets/` with verified formats and dimensions (`muslimtify-master.png` 2048x2048 RGBA PNG, `muslimtify.png` 128x128 RGBA PNG, `muslimtify.ico` 6-size Windows ICO, `muslimtify-banner-master.png` 2048x768 RGBA PNG, `muslimtify-banner.png` 2048x768 RGB PNG, plus the 6 valid SVG vector sources).
+1. All 13 approved Sky Dial brand assets live in `assets/` with verified formats and dimensions (`muslimtify-master.png` 2048x2048 RGBA PNG, `muslimtify.png` 128x128 RGBA PNG, `muslimtify.ico` 6-size Windows ICO, `muslimtify-banner-master.png` 2048x768 RGBA PNG, `muslimtify-banner.png` 2048x768 RGB PNG, `muslimtify-banner-1280x640.png` 1280x640 RGB PNG, plus the 7 valid SVG vector sources including `muslimtify-banner-1280x640.svg`).
 2. Linux installation ships the scalable vector icon `assets/muslimtify.svg` to `<datadir>/icons/hicolor/scalable/apps/muslimtify.svg` in `CMakeLists.txt`, lists it in `.packages/fedora/muslimtify.spec` under `%files`, and removes it in `uninstall.sh`.
 3. `muslimtify-gui` loads `muslimtify.png` via `fonts_asset_path` and calls Raylib `SetWindowIcon` at startup in `src/gui/main.c`, freeing the loaded image immediately after setting it, with zero crash if the icon file is missing.
 4. `src/gui/tokens/palette.c` aligns `PALETTE_DARK` with the unified Sky Dial Night-Sea tokens (`primary` and `on_secondary` `#E9C877`, `surface_alt` `#0A1730`, `on_surface`/`on_surface_alt`/`on_container`/`on_container_alt`/`on_accent` `#F3F6FF`, `disabled` `#93A5C6`, `border` `#1F304D`) while keeping `PALETTE_DARK.surface` `#0B1220`, `PALETTE_DARK.accent` dark for OFF toggle tracks, and `PALETTE_LIGHT` warm parchment tokens intact.
@@ -41,7 +41,7 @@ Pushback weighed stopping at the `assets/` files alone against completing the re
 
 The integration splits cleanly into four self-contained units:
 
-1. Brand assets in `assets/` (the 5 updated raster/ICO assets and 6 SVG vector masters).
+1. Brand assets in `assets/` (the 6 updated raster/ICO assets including the 1280x640 banner, plus 7 SVG vector masters).
 2. Linux scalable icon installation and packaging (`CMakeLists.txt`, `.packages/fedora/muslimtify.spec`, `uninstall.sh`).
 3. GUI window icon (`src/gui/main.c` using existing Raylib `LoadImage`/`SetWindowIcon`/`UnloadImage`) and dark palette alignment (`src/gui/tokens/palette.c`).
 4. Project banner header in `README.md`.
