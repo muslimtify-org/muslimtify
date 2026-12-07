@@ -52,3 +52,4 @@ Five tests are Linux-only (guarded by `if(NOT WIN32)`): `cmd_daemon`, `muslimtif
 - `ui_id()` returns a slot in a 4-entry ring buffer: pass the result straight to ccompose, or `CC_StrIntern` it before making more `ui_id` calls.
 - On Linux every distro builds one package, `muslimtify`, holding the CLI, `muslimtifyd` and the GUI. Every `install()` still names its component (`daemon`, `cli` or `gui`), and a new installed file needs a line in the spec's `%files`.
 - The GUI binary is `build/bin/muslimtify-gui`; `--screenshot=PATH --screen=today|week|preferences --theme=light|dark` renders one frame set to a PNG and exits.
+- Plans dispatched to fresh subagents must reference source files inside the workspace root, never the parent conversation's scratch directory.
