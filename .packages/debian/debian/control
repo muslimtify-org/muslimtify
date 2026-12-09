@@ -7,7 +7,7 @@ Build-Depends: debhelper-compat (= 13), cmake, pkg-config,
  libx11-dev, libxrandr-dev, libxinerama-dev, libxcursor-dev, libxi-dev,
  libgl-dev, libglu1-mesa-dev
 Standards-Version: 4.6.2
-Homepage: https://github.com/muslimtify-org/muslimtify
+Homepage: https://www.muslimtify.org
 Rules-Requires-Root: no
 
 Package: muslimtify
