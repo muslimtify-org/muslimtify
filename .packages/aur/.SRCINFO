@@ -28,6 +28,6 @@ pkgbase = muslimtify
 	depends = libxcursor
 	depends = libxi
 	source = muslimtify-0.5.1.tar.gz::https://github.com/muslimtify-org/muslimtify/archive/v0.5.1.tar.gz
-	sha256sums = 012ac99010463689467fd351b1386d71ba0386731c339a6a058247697cb83af4
+	sha256sums = 7a90d323ccabc80f7a869fdf47d1a654a4bf136d4b9f9bc9c1713a65ea0cfc2a
 
 pkgname = muslimtify

@@ -137,9 +137,7 @@ jobs:
           body: |
             Prebuilt binaries for ${{ github.ref_name }}.
 
-            **Linux** (dynamically linked: install `libnotify` and
-            `libcurl` from your distro first, plus OpenGL, GLU and the X11
-            libraries for the `muslimtify-gui` desktop app):
+            **Linux** (dynamically linked: install `libnotify` and `libcurl` from your distro first, plus OpenGL, GLU and the X11 libraries for the `muslimtify-gui` desktop app):
             - **x86_64**: `muslimtify-*-linux-x86_64.tar.gz`
             - **aarch64**: `muslimtify-*-linux-aarch64.tar.gz`
 
