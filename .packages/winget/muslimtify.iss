@@ -9,7 +9,7 @@
   #define Arch "x64"
 #endif
 #define MyAppPublisher "rizukirr"
-#define MyAppURL "https://github.com/muslimtify-org/muslimtify"
+#define MyAppURL "https://www.muslimtify.org"
 #define MyAppExeName "muslimtify.exe"
 ; The desktop app, which the Start menu opens.
 #define MyGuiExeName "muslimtify-gui.exe"

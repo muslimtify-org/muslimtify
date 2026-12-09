@@ -3,8 +3,8 @@ Version:        0.5.1
 Release:        1%{?dist}
 Summary:        An Islamic prayer time notification daemon for Linux
 License:        GPL-3.0-only
-URL:            https://github.com/muslimtify-org/muslimtify
-Source0:        %{url}/archive/v%{version}/%{name}-%{version}.tar.gz
+URL:            https://www.muslimtify.org
+Source0:        https://github.com/muslimtify-org/muslimtify/archive/v%{version}/%{name}-%{version}.tar.gz
 
 BuildRequires:  cmake >= 3.22
 BuildRequires:  gcc
