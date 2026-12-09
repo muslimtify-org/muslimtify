@@ -1,5 +1,5 @@
 cmake_minimum_required(VERSION 3.22...3.31)
-project(muslimtify VERSION 0.5.0 LANGUAGES C)
+project(muslimtify VERSION 0.5.1 LANGUAGES C)
 
 # -- Default build type --------------------------------------------------------
 
@@ -450,6 +450,8 @@ if(WIN32)
 else()
     install(FILES assets/muslimtify.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/128x128/apps/ COMPONENT daemon)
+    install(FILES assets/muslimtify.svg
+        DESTINATION ${CMAKE_INSTALL_DATADIR}/icons/hicolor/scalable/apps/ COMPONENT daemon)
     install(FILES assets/muslimtify.png
         DESTINATION ${CMAKE_INSTALL_DATADIR}/pixmaps/ COMPONENT daemon)
     install(FILES ${CMAKE_BINARY_DIR}/systemd/muslimtify.service

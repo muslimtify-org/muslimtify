@@ -118,6 +118,7 @@ for file in \
     "$INSTALL_PREFIX/share/applications/muslimtify.desktop" \
     "$INSTALL_PREFIX/share/muslimtify/muslimtify.png" \
     "$INSTALL_PREFIX/share/icons/hicolor/128x128/apps/muslimtify.png" \
+    "$INSTALL_PREFIX/share/icons/hicolor/scalable/apps/muslimtify.svg" \
     "$INSTALL_PREFIX/share/pixmaps/muslimtify.png"; do
     if [ -f "$file" ]; then
         rm "$file"
@@ -200,6 +201,7 @@ Manual uninstall reference (if you prefer doing it yourself):
   sudo rm -f /usr/local/share/applications/muslimtify.desktop
   sudo rmdir /usr/local/share/muslimtify
   sudo rm -f /usr/local/share/icons/hicolor/128x128/apps/muslimtify.png
+  sudo rm -f /usr/local/share/icons/hicolor/scalable/apps/muslimtify.svg
   sudo rm -f /usr/local/share/pixmaps/muslimtify.png
 
   # 5. Remove config and cache (optional)

@@ -3,7 +3,7 @@
 
 #define MyAppName "Muslimtify"
 #ifndef MyAppVersion
-  #define MyAppVersion "0.5.0"
+  #define MyAppVersion "0.5.1"
 #endif
 #ifndef Arch
   #define Arch "x64"
@@ -29,6 +29,9 @@ OutputDir=..\..\dist
 OutputBaseFilename=muslimtify-{#MyAppVersion}-setup-{#Arch}
 SetupIconFile=..\..\assets\muslimtify.ico
 UninstallDisplayIcon={app}\share\icons\muslimtify.ico
+; The Microsoft Store matches this Add or remove programs name against the
+; product name, so it must not carry the version Inno Setup appends by default.
+UninstallDisplayName={#MyAppName}
 Compression=lzma2
 SolidCompression=yes
 ChangesEnvironment=yes
