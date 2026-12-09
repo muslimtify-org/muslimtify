@@ -1,3 +1,12 @@
+muslimtify (0.5.1-1) unstable; urgency=medium
+
+  * New Muslimtify logo and icons, also used as the desktop app's window icon, and a scalable SVG icon installed for Linux desktops
+  * The desktop app's dark theme uses the night-sky colours of the new logo
+  * The desktop app moves to the ccompose 0.2.0 UI toolkit: chips and toggles draw as clean rounded pills, and the app idles between frames while nothing changes
+  * On Windows, Add or remove programs lists the app as Muslimtify, without the version in its name
+
+ -- Rizki Rakasiwi <rizkirr.xyz@gmail.com>  Wed, 09 Dec 2026 16:00:00 +0700
+
 muslimtify (0.5.0-1) unstable; urgency=medium
 
   * Add muslimtify-gui, a desktop app shipped in the muslimtify package beside the CLI: today's prayers on a sky dial that follows the sun, a table of the week ahead, any month, or a range of dates picked from a calendar, and every setting the CLI has (reminders, adhan, location and GPS, calculation method, the daemon service) in one window
